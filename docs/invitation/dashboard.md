@@ -270,6 +270,22 @@ Deliverable: isi nomor WhatsApp dari ekspor kontak tanpa menyentuh identitas tam
       slug, tidak menyimpan nomor mentah, tidak menimpa konflik tanpa aksi user.
 - [ ] Verifikasi E2E dengan `contacts (1).xlsx` setelah dev server di-restart.
 
+## Task 3c — Tambah tamu manual
+
+Deliverable: menambah satu tamu dari dashboard tanpa impor sheet.
+
+- [x] `createGuest` (`src/lib/guests.ts`) — slug dibuat dari nama via
+      `slugifyGuestName` + `nextFreeSlug` (unik global, nama kembar `-2`),
+      `name_key` dihitung dari nama, nomor divalidasi (`9–15 digit`) bila diisi.
+      Pelanggaran indeks unik `(source_sheet, name_key, group)` (`23505`) jadi
+      pesan yang bisa dibaca.
+- [x] `src/components/dashboard/GuestCreateDialog.tsx` — form Nama, Sheet,
+      Grup, Alamat, DIUNDANG, Tipe, No HP, Nomor pengirim + pratinjau slug;
+      grup mengikuti sheet yang dipilih.
+- [x] `src/routes/dashboard.tamu.tsx` — tombol **Tambah tamu** di header; sheet
+      default mengikuti filter aktif. Setelah simpan, halaman pertama dimuat
+      ulang (menghormati pencarian/filter) dan ringkasan dihitung ulang.
+
 ## Task berikutnya
 
 - Task 4: tab Wall (lihat + hapus) memakai `listWallCards`/`deleteWallCard`.

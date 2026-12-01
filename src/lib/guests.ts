@@ -11,10 +11,12 @@ import {
 	type GuestParseIssue,
 	type GuestSource,
 	guestNameKey,
+	nextFreeSlug,
 	normalizeGuestPhone,
 	type ParsedGuestRow,
 	parseGuestTable,
 	planGuestImport,
+	slugifyGuestName,
 } from "./guest-import";
 import { getSupabaseAdmin } from "./supabase-admin";
 
@@ -612,6 +614,104 @@ function optionalText(value: unknown, max: number): string | null {
 type GuestMutation =
 	| { ok: true; guest: DashboardGuest }
 	| { ok: false; error: string };
+
+/**
+ * Adds a guest from the dashboard.
+ *
+ * The slug is derived from the name and made unique across the whole table
+ * (slug is the permanent link identity, even for names added by hand). The
+ * unique `(source_sheet, name_key, group)` index is surfaced as a readable
+ * message instead of a raw Postgres error.
+ */
+export const createGuest = createServerFn({ method: "POST" })
+	.inputValidator(
+		(data: {
+			source?: string;
+			name?: string;
+			groupName?: string;
+			address?: string;
+			invited?: string;
+			delivery?: string;
+			phone?: string;
+			blastChannel?: string;
+		}) => ({
+			source: data?.source === "mila" ? ("mila" as const) : ("anas" as const),
+			name: String(data?.name ?? "")
+				.replace(/\s+/g, " ")
+				.trim()
+				.slice(0, GUEST_NAME_MAX),
+			groupName: optionalText(data?.groupName, 60),
+			address: optionalText(data?.address, 120),
+			invited: optionalText(data?.invited, 60),
+			delivery:
+				data?.delivery === "fisik" ? ("fisik" as const) : ("digital" as const),
+			phone: String(data?.phone ?? ""),
+			blastChannel: parseBlastChannel(data?.blastChannel),
+		}),
+	)
+	.handler(async ({ data }): Promise<GuestMutation> => {
+		await requireDashboardUser();
+
+		const nameKey = guestNameKey(data.name);
+		if (!nameKey) return { ok: false, error: "Nama tamu tidak boleh kosong." };
+
+		const phone = normalizeGuestPhone(data.phone);
+		if (data.phone.trim() && !phone) {
+			return { ok: false, error: "Nomor HP tidak valid (9–15 digit)." };
+		}
+
+		const supabase = getSupabaseAdmin();
+		const { data: slugRows, error: slugError } = await supabase
+			.from("guests")
+			.select("slug");
+
+		if (slugError) {
+			return {
+				ok: false,
+				error: needsMigration(slugError) ? MIGRATION_HINT : slugError.message,
+			};
+		}
+
+		const taken = new Set(
+			((slugRows ?? []) as Array<{ slug: string }>).map((row) => row.slug),
+		);
+		const slug = nextFreeSlug(slugifyGuestName(data.name), taken);
+		const now = new Date().toISOString();
+
+		const { data: row, error } = await supabase
+			.from("guests")
+			.insert({
+				slug,
+				name: data.name,
+				name_key: nameKey,
+				source_sheet: data.source,
+				group_name: data.groupName,
+				address: data.address,
+				invited: data.invited,
+				delivery: data.delivery,
+				phone,
+				blast_channel: data.blastChannel,
+				updated_at: now,
+			})
+			.select(GUEST_COLUMNS)
+			.maybeSingle();
+
+		if (error) {
+			if (error.code === "23505")
+				return {
+					ok: false,
+					error:
+						"Nama dan grup itu sudah ada di sheet yang sama. Ubah salah satunya.",
+				};
+			return {
+				ok: false,
+				error: needsMigration(error) ? MIGRATION_HINT : error.message,
+			};
+		}
+		if (!row) return { ok: false, error: "Gagal menyimpan tamu." };
+
+		return { ok: true, guest: toDashboardGuest(row as GuestRow) };
+	});
 
 /**
  * Manual edit from the dashboard. `slug` is deliberately never written: it is

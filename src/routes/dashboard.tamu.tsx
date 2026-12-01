@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import GuestCreateDialog from "#/components/dashboard/GuestCreateDialog";
 import GuestDetailDialog from "#/components/dashboard/GuestDetailDialog";
 import GuestEditDialog from "#/components/dashboard/GuestEditDialog";
 import RowActionsMenu from "#/components/dashboard/RowActionsMenu";
@@ -125,6 +126,7 @@ function DashboardGuests() {
 	const [failure, setFailure] = useState<string | null>(error);
 	const [savingId, setSavingId] = useState<string | null>(null);
 	const [editing, setEditing] = useState<DashboardGuest | null>(null);
+	const [creating, setCreating] = useState(false);
 	const [detail, setDetail] = useState<DashboardGuest | null>(null);
 	const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -279,6 +281,15 @@ function DashboardGuests() {
 		});
 	}
 
+	function handleCreated() {
+		// Respect the active search/filters: the new row may or may not belong in the
+		// current view, so refetch the first page instead of forcing it in.
+		void fetchPage(0, query, filters, false);
+		getGuestStats()
+			.then(setStats)
+			.catch(() => undefined);
+	}
+
 	function handleSaved(updated: DashboardGuest) {
 		const before = rows.find((row) => row.id === updated.id);
 		setRows((current) =>
@@ -329,13 +340,24 @@ function DashboardGuests() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div>
-				<h1 className="font-display text-[26px] leading-tight">Daftar Tamu</h1>
-				<p className="mt-1 font-body text-[12px] leading-[1.7] text-inv-muted">
-					{stats.total} tamu aktif · {stats.digital} digital · {stats.fisik}{" "}
-					fisik · {stats.sent} terkirim · {stats.opened} digital sudah membuka
-					{stats.archived > 0 ? ` · ${stats.archived} diarsipkan` : ""}
-				</p>
+			<div className="flex items-start justify-between gap-3">
+				<div>
+					<h1 className="font-display text-[26px] leading-tight">
+						Daftar Tamu
+					</h1>
+					<p className="mt-1 font-body text-[12px] leading-[1.7] text-inv-muted">
+						{stats.total} tamu aktif · {stats.digital} digital · {stats.fisik}{" "}
+						fisik · {stats.sent} terkirim · {stats.opened} digital sudah membuka
+						{stats.archived > 0 ? ` · ${stats.archived} diarsipkan` : ""}
+					</p>
+				</div>
+				<button
+					type="button"
+					onClick={() => setCreating(true)}
+					className="shrink-0 rounded-full bg-inv-accent px-4 py-2 font-body text-[11px] font-semibold text-inv-bg transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
+				>
+					Tambah tamu
+				</button>
 			</div>
 
 			{failure ? (
@@ -697,6 +719,18 @@ function DashboardGuests() {
 					</p>
 				) : null}
 			</div>
+
+			{creating ? (
+				<GuestCreateDialog
+					defaultSource={filters.source === "mila" ? "mila" : "anas"}
+					groupsBySource={{
+						anas: options.anas.groups,
+						mila: options.mila.groups,
+					}}
+					onClose={() => setCreating(false)}
+					onCreated={handleCreated}
+				/>
+			) : null}
 
 			{detail ? (
 				<GuestDetailDialog
