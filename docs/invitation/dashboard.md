@@ -199,10 +199,12 @@ memuat semua baris sekaligus.
 - [x] `getGuestFilterOptions` — daftar grup & alamat aktif **per sheet**
       (`all`/`anas`/`mila`) untuk dropdown yang saling bergantung.
 - [x] `src/routes/dashboard.tamu.tsx` — panel FILTER (Tamu, Grup, Alamat, Tipe,
-      Pengiriman, Buka undangan) + tombol Reset; perubahan filter langsung
-      mereset daftar ke halaman pertama. **Grup dan alamat mengikuti pilihan
-      Tamu** (mis. Mila hanya menampilkan 6 grup miliknya), dan pilihan yang
-      tidak ada di sheet baru otomatis dikosongkan.
+      Pengiriman, Nomor HP, Buka undangan) + tombol Reset; perubahan filter
+      langsung mereset daftar ke halaman pertama. **Grup dan alamat mengikuti
+      pilihan Tamu** (mis. Mila hanya menampilkan 6 grup miliknya), dan pilihan
+      yang tidak ada di sheet baru otomatis dikosongkan. Filter **Nomor HP**
+      memilah tamu yang sudah/tanpa nomor (`phone` NULL vs terisi) dan berdiri
+      sendiri, tidak bergantung pada Tipe.
 - [x] **Undangan fisik tidak punya status buka**: kolom Status menampilkan `—`
       (dengan tooltip), filter "Buka undangan" dinonaktifkan saat Tipe=Fisik,
       filter buka hanya mencakup tamu `digital`, dan angka `opened` di ringkasan

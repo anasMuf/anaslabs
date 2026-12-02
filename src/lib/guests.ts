@@ -204,6 +204,7 @@ export interface GuestStats {
 
 export type GuestSentFilter = "" | "sent" | "unsent";
 export type GuestOpenedFilter = "" | "opened" | "unopened";
+export type GuestPhoneFilter = "" | "filled" | "empty";
 export type GuestSourceFilter = "" | GuestSource;
 export type GuestDeliveryFilter = "" | GuestDelivery;
 
@@ -214,6 +215,7 @@ export interface GuestFilters {
 	delivery: GuestDeliveryFilter;
 	sent: GuestSentFilter;
 	opened: GuestOpenedFilter;
+	phone: GuestPhoneFilter;
 }
 
 export const EMPTY_GUEST_FILTERS: GuestFilters = {
@@ -223,6 +225,7 @@ export const EMPTY_GUEST_FILTERS: GuestFilters = {
 	delivery: "",
 	sent: "",
 	opened: "",
+	phone: "",
 };
 
 export interface GuestFilterOptions {
@@ -263,6 +266,7 @@ export const listGuestsPage = createServerFn({ method: "GET" })
 			delivery?: string;
 			sent?: string;
 			opened?: string;
+			phone?: string;
 		}) => ({
 			offset: Math.max(0, Math.floor(Number(data?.offset) || 0)),
 			limit: Math.min(
@@ -285,6 +289,8 @@ export const listGuestsPage = createServerFn({ method: "GET" })
 				data?.opened === "opened" || data?.opened === "unopened"
 					? data.opened
 					: "",
+			phone:
+				data?.phone === "filled" || data?.phone === "empty" ? data.phone : "",
 		}),
 	)
 	.handler(async ({ data }): Promise<GuestPage> => {
@@ -308,6 +314,10 @@ export const listGuestsPage = createServerFn({ method: "GET" })
 
 			if (data.sent === "sent") request = request.not("sent_at", "is", null);
 			if (data.sent === "unsent") request = request.is("sent_at", null);
+
+			// Phone is stored as normalised digits or NULL (never an empty string).
+			if (data.phone === "filled") request = request.not("phone", "is", null);
+			if (data.phone === "empty") request = request.is("phone", null);
 
 			// "Dibuka" hanya ada untuk tamu digital; undangan fisik tidak punya
 			// link untuk dibuka, jadi dikecualikan (bukan dihitung "belum buka").

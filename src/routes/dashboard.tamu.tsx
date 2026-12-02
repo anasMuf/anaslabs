@@ -508,6 +508,25 @@ function DashboardGuests() {
 						/>
 					</FilterField>
 
+					<FilterField label="NOMOR HP" htmlFor="filter-phone">
+						<SearchableSelect
+							id="filter-phone"
+							ariaLabel="Filter nomor HP"
+							value={filters.phone}
+							options={[
+								{ value: "", label: "Semua" },
+								{ value: "filled", label: "Ada nomor" },
+								{ value: "empty", label: "Tanpa nomor" },
+							]}
+							onChange={(value) =>
+								setFilter(
+									"phone",
+									value === "filled" || value === "empty" ? value : "",
+								)
+							}
+						/>
+					</FilterField>
+
 					<FilterField label="BUKA UNDANGAN" htmlFor="filter-opened">
 						<SearchableSelect
 							id="filter-opened"
