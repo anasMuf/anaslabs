@@ -11,8 +11,7 @@ export interface InvitationGuest {
 
 const guests: Record<string, InvitationGuest> = {
 	test: { name: "test" },
-	"anas-dan-keluarga": { name: "Anas & Keluarga" },
-	"mila-dan-keluarga": { name: "Mila & Keluarga" },
+	"anas-dan-mila": { name: "Anas & Mila" },
 	"tamu-undangan": { name: "Tamu Undangan" },
 };
 
