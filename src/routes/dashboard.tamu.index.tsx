@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import GuestCreateDialog from "#/components/dashboard/GuestCreateDialog";
 import GuestDetailDialog from "#/components/dashboard/GuestDetailDialog";
 import GuestEditDialog from "#/components/dashboard/GuestEditDialog";
-import RowActionsMenu from "#/components/dashboard/RowActionsMenu";
+import RowActionsMenu, {
+	type RowActionItem,
+} from "#/components/dashboard/RowActionsMenu";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
 import { useToast } from "#/components/invitation/ui/Toast";
 import { effectiveBlastChannel } from "#/lib/blast/attribution";
@@ -352,6 +354,29 @@ function DashboardGuests() {
 		setSearch("");
 	}
 
+	function actionsFor(guest: DashboardGuest): RowActionItem[] {
+		return [
+			{ label: "Detail", onSelect: () => setDetail(guest) },
+			{ label: "Ubah", onSelect: () => setEditing(guest) },
+			...(guest.delivery === "digital"
+				? [
+						{ label: "Salin link", onSelect: () => void copyLink(guest) },
+						{ label: "Salin pesan", onSelect: () => void copyMessage(guest) },
+					]
+				: []),
+			{
+				label:
+					savingId === guest.id
+						? "Menyimpan…"
+						: guest.sent
+							? "Batalkan terkirim"
+							: "Tandai terkirim",
+				disabled: savingId === guest.id,
+				onSelect: () => void toggleSent(guest),
+			},
+		];
+	}
+
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex items-start justify-between gap-3">
@@ -596,7 +621,6 @@ function DashboardGuests() {
 				/>
 				<p className="mt-2 font-body text-[10.5px] text-inv-muted">
 					{loading ? "Memuat…" : `${rows.length} dari ${total} tamu cocok`}
-					<span className="sm:hidden"> · geser tabel untuk kolom lain</span>
 				</p>
 			</div>
 
@@ -607,148 +631,182 @@ function DashboardGuests() {
 						: "Belum ada tamu. Impor dari sheet lewat tab Impor Tamu."}
 				</p>
 			) : (
-				<div className="overflow-x-auto rounded-2xl border border-inv-rule bg-inv-card lg:overflow-visible">
-					<table className="w-full min-w-[820px] border-separate border-spacing-0 lg:table-fixed lg:min-w-0">
-						<caption className="sr-only">
-							Daftar tamu undangan, diurutkan per sheet lalu nama.
-						</caption>
-						<thead className="sticky top-0 z-10" style={{ top: searchHeight }}>
-							<tr className="text-left font-body text-[10px] font-semibold uppercase tracking-[0.12em] text-inv-muted">
-								<th
-									scope="col"
-									className="sticky left-0 z-20 rounded-tl-2xl border-r border-b border-inv-rule bg-inv-card px-4 py-2.5"
-								>
-									Nama
-								</th>
-								<th
-									scope="col"
-									className="border-b border-inv-rule bg-inv-card px-4 py-2.5"
-								>
-									Grup
-								</th>
-								<th
-									scope="col"
-									className="border-b border-inv-rule bg-inv-card px-4 py-2.5"
-								>
-									Alamat
-								</th>
-								<th
-									scope="col"
-									className="border-b border-inv-rule bg-inv-card px-4 py-2.5"
-								>
-									Tipe
-								</th>
-								<th
-									scope="col"
-									className="border-b border-inv-rule bg-inv-card px-4 py-2.5"
-								>
-									Status
-								</th>
-								<th
-									scope="col"
-									className="rounded-tr-2xl border-b border-inv-rule bg-inv-card px-4 py-2.5 text-right"
-								>
-									Aksi
-								</th>
-							</tr>
-						</thead>
-						<tbody className="font-body text-[12px] text-inv-ink">
-							{rows.map((guest) => (
-								<tr
+				<>
+					<ul className="flex flex-col gap-2 lg:hidden">
+						{rows.map((guest) => {
+							const meta =
+								[guest.groupName, guest.address]
+									.filter((value): value is string => Boolean(value))
+									.join(" · ") || "—";
+							const statusLabel =
+								guest.delivery === "digital"
+									? guest.openedAt
+										? "Dibuka"
+										: guest.sent
+											? "Terkirim"
+											: "Belum"
+									: guest.sent
+										? "Terkirim"
+										: "Belum";
+							const statusDot = guest.openedAt
+								? "bg-inv-accent"
+								: guest.sent
+									? "bg-inv-muted"
+									: "bg-inv-rule";
+
+							return (
+								<li
 									key={guest.id}
-									className="align-top [&:last-child>*]:border-b-0 [&:last-child>*:first-child]:rounded-bl-2xl [&:last-child>*:last-child]:rounded-br-2xl"
+									className="flex items-start gap-1.5 rounded-2xl border border-inv-rule bg-inv-card py-2 pl-3 pr-1"
 								>
-									<th
-										scope="row"
-										className="sticky left-0 z-[1] max-w-[220px] border-r border-b border-inv-rule/60 bg-inv-card px-4 py-3 text-left font-semibold"
+									<button
+										type="button"
+										onClick={() => setDetail(guest)}
+										className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
 									>
-										<span className="block truncate">{guest.name}</span>
-										<span className="mt-0.5 block font-normal text-[10px] text-inv-muted">
-											{GUEST_SOURCE_LABELS[guest.source]}
-											{guest.blastChannel
-												? ` · WA ${GUEST_SOURCE_LABELS[effectiveBlastChannel(guest)]}`
-												: ""}
+										<span className="block max-w-full truncate font-body text-[12.5px] font-semibold text-inv-ink">
+											{guest.name}
 										</span>
+										<span className="block max-w-full truncate font-body text-[10.5px] text-inv-muted">
+											{meta}
+										</span>
+										<span className="mt-0.5 flex flex-wrap items-center gap-2">
+											<span className="rounded-full border border-inv-rule px-1.5 py-0.5 font-body text-[9px] uppercase tracking-wide text-inv-muted">
+												{guest.delivery === "fisik" ? "Fisik" : "Digital"}
+											</span>
+											<span className="flex items-center gap-1 font-body text-[9.5px] text-inv-muted">
+												<span
+													className={`h-1.5 w-1.5 rounded-full ${statusDot}`}
+													aria-hidden="true"
+												/>
+												{statusLabel}
+											</span>
+										</span>
+									</button>
+									<RowActionsMenu
+										label={`Aksi untuk ${guest.name}`}
+										items={actionsFor(guest)}
+									/>
+								</li>
+							);
+						})}
+					</ul>
+
+					<div className="hidden rounded-2xl border border-inv-rule bg-inv-card lg:block">
+						<table className="w-full min-w-[820px] border-separate border-spacing-0 lg:table-fixed lg:min-w-0">
+							<caption className="sr-only">
+								Daftar tamu undangan, diurutkan per sheet lalu nama.
+							</caption>
+							<thead
+								className="sticky top-0 z-10"
+								style={{ top: searchHeight }}
+							>
+								<tr className="text-left font-body text-[10px] font-semibold uppercase tracking-[0.12em] text-inv-muted">
+									<th
+										scope="col"
+										className="sticky left-0 z-20 rounded-tl-2xl border-r border-b border-inv-rule bg-inv-card px-4 py-2.5"
+									>
+										Nama
 									</th>
-									<td className="max-w-[180px] border-b border-inv-rule/60 px-4 py-3 text-[11px] text-inv-muted">
-										<span className="block truncate">
-											{guest.groupName ?? "—"}
-										</span>
-										{guest.invited ? (
-											<span className="mt-0.5 inline-block rounded-full border border-inv-accent/40 px-2 py-0.5 text-[9.5px] text-inv-accent">
-												{guest.invited}
-											</span>
-										) : null}
-									</td>
-									<td className="max-w-[160px] border-b border-inv-rule/60 px-4 py-3 text-[11px] text-inv-muted">
-										<span className="block truncate">
-											{guest.address ?? "—"}
-										</span>
-									</td>
-									<td className="whitespace-nowrap border-b border-inv-rule/60 px-4 py-3 text-[11px] text-inv-muted">
-										{guest.delivery === "fisik" ? "Fisik" : "Digital"}
-									</td>
-									<td className="whitespace-nowrap border-b border-inv-rule/60 px-4 py-3 text-[10.5px] text-inv-muted">
-										<span className="block">
-											{guest.sent ? "Terkirim" : "Belum dikirim"}
-										</span>
-										{guest.delivery === "digital" ? (
-											<span className="block">
-												{guest.openedAt ? "Sudah buka" : "Belum buka"}
-											</span>
-										) : (
-											<span
-												className="block"
-												title="Undangan fisik tidak punya status buka"
-											>
-												—
-											</span>
-										)}
-									</td>
-									<td className="border-b border-inv-rule/60 px-4 py-3">
-										<div className="flex justify-end">
-											<RowActionsMenu
-												label={`Aksi untuk ${guest.name}`}
-												items={[
-													{
-														label: "Detail",
-														onSelect: () => setDetail(guest),
-													},
-													{
-														label: "Ubah",
-														onSelect: () => setEditing(guest),
-													},
-													...(guest.delivery === "digital"
-														? [
-																{
-																	label: "Salin link",
-																	onSelect: () => void copyLink(guest),
-																},
-																{
-																	label: "Salin pesan",
-																	onSelect: () => void copyMessage(guest),
-																},
-															]
-														: []),
-													{
-														label:
-															savingId === guest.id
-																? "Menyimpan…"
-																: guest.sent
-																	? "Batalkan terkirim"
-																	: "Tandai terkirim",
-														disabled: savingId === guest.id,
-														onSelect: () => void toggleSent(guest),
-													},
-												]}
-											/>
-										</div>
-									</td>
+									<th
+										scope="col"
+										className="border-b border-inv-rule bg-inv-card px-4 py-2.5"
+									>
+										Grup
+									</th>
+									<th
+										scope="col"
+										className="border-b border-inv-rule bg-inv-card px-4 py-2.5"
+									>
+										Alamat
+									</th>
+									<th
+										scope="col"
+										className="border-b border-inv-rule bg-inv-card px-4 py-2.5"
+									>
+										Tipe
+									</th>
+									<th
+										scope="col"
+										className="border-b border-inv-rule bg-inv-card px-4 py-2.5"
+									>
+										Status
+									</th>
+									<th
+										scope="col"
+										className="rounded-tr-2xl border-b border-inv-rule bg-inv-card px-4 py-2.5 text-right"
+									>
+										Aksi
+									</th>
 								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+							</thead>
+							<tbody className="font-body text-[12px] text-inv-ink">
+								{rows.map((guest) => (
+									<tr
+										key={guest.id}
+										className="align-top [&:last-child>*]:border-b-0 [&:last-child>*:first-child]:rounded-bl-2xl [&:last-child>*:last-child]:rounded-br-2xl"
+									>
+										<th
+											scope="row"
+											className="sticky left-0 z-[1] max-w-[220px] border-r border-b border-inv-rule/60 bg-inv-card px-4 py-3 text-left font-semibold"
+										>
+											<span className="block truncate">{guest.name}</span>
+											<span className="mt-0.5 block font-normal text-[10px] text-inv-muted">
+												{GUEST_SOURCE_LABELS[guest.source]}
+												{guest.blastChannel
+													? ` · WA ${GUEST_SOURCE_LABELS[effectiveBlastChannel(guest)]}`
+													: ""}
+											</span>
+										</th>
+										<td className="max-w-[180px] border-b border-inv-rule/60 px-4 py-3 text-[11px] text-inv-muted">
+											<span className="block truncate">
+												{guest.groupName ?? "—"}
+											</span>
+											{guest.invited ? (
+												<span className="mt-0.5 inline-block rounded-full border border-inv-accent/40 px-2 py-0.5 text-[9.5px] text-inv-accent">
+													{guest.invited}
+												</span>
+											) : null}
+										</td>
+										<td className="max-w-[160px] border-b border-inv-rule/60 px-4 py-3 text-[11px] text-inv-muted">
+											<span className="block truncate">
+												{guest.address ?? "—"}
+											</span>
+										</td>
+										<td className="whitespace-nowrap border-b border-inv-rule/60 px-4 py-3 text-[11px] text-inv-muted">
+											{guest.delivery === "fisik" ? "Fisik" : "Digital"}
+										</td>
+										<td className="whitespace-nowrap border-b border-inv-rule/60 px-4 py-3 text-[10.5px] text-inv-muted">
+											<span className="block">
+												{guest.sent ? "Terkirim" : "Belum dikirim"}
+											</span>
+											{guest.delivery === "digital" ? (
+												<span className="block">
+													{guest.openedAt ? "Sudah buka" : "Belum buka"}
+												</span>
+											) : (
+												<span
+													className="block"
+													title="Undangan fisik tidak punya status buka"
+												>
+													—
+												</span>
+											)}
+										</td>
+										<td className="border-b border-inv-rule/60 px-4 py-3">
+											<div className="flex justify-end">
+												<RowActionsMenu
+													label={`Aksi untuk ${guest.name}`}
+													items={actionsFor(guest)}
+												/>
+											</div>
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</>
 			)}
 
 			<div ref={sentinelRef} aria-hidden="true" className="h-1" />
