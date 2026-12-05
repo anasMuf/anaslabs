@@ -32,8 +32,15 @@ function InvitationPage() {
 				guestName={guest.name}
 				caption={guest.caption}
 				view={view}
+				sections={guest.sections}
 			/>
-			<InvitationAudio url={content.music.enabled ? content.music.url : null} />
+			<InvitationAudio
+				url={
+					content.music.enabled && guest.sections.music
+						? content.music.url
+						: null
+				}
+			/>
 		</main>
 	);
 }

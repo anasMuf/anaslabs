@@ -4,6 +4,11 @@ import { useToast } from "#/components/invitation/ui/Toast";
 import { GUEST_SOURCE_LABELS, phoneInput } from "#/lib/guest-import";
 import type { DashboardGuest } from "#/lib/guests";
 import { archiveGuest, updateGuest } from "#/lib/guests";
+import {
+	INVITATION_SECTION_KEYS,
+	INVITATION_SECTION_LABELS,
+	type InvitationSectionKey,
+} from "#/lib/invitation-sections";
 
 interface GuestEditDialogProps {
 	guest: DashboardGuest;
@@ -38,6 +43,8 @@ export default function GuestEditDialog({
 		delivery: guest.delivery,
 		phone: guest.phone ?? "",
 		blastChannel: guest.blastChannel ?? "",
+		invitationPreset: guest.invitationPreset,
+		invitationSections: { ...guest.invitationSections },
 	});
 
 	useEffect(() => {
@@ -60,6 +67,16 @@ export default function GuestEditDialog({
 		setForm((current) => ({ ...current, [key]: value }));
 	}
 
+	function toggleSection(key: InvitationSectionKey) {
+		setForm((current) => ({
+			...current,
+			invitationSections: {
+				...current.invitationSections,
+				[key]: !current.invitationSections[key],
+			},
+		}));
+	}
+
 	async function handleSave(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!form.name.trim()) {
@@ -79,6 +96,8 @@ export default function GuestEditDialog({
 					delivery: form.delivery,
 					phone: form.phone,
 					blastChannel: form.blastChannel,
+					invitationPreset: form.invitationPreset,
+					invitationSections: form.invitationSections,
 				},
 			});
 			if (!result.ok) {
@@ -313,6 +332,67 @@ export default function GuestEditDialog({
 									/>
 								</div>
 							</div>
+						</div>
+
+						<div>
+							<label htmlFor="guest-invitation-preset" className={labelClass}>
+								DETAIL UNDANGAN
+							</label>
+							<SearchableSelect
+								id="guest-invitation-preset"
+								ariaLabel="Detail undangan"
+								className="mt-1"
+								value={form.invitationPreset}
+								options={[
+									{ value: "standard", label: "Standar (ikut sisi tamu)" },
+									{ value: "custom", label: "Custom (pilih bagian)" },
+								]}
+								onChange={(value) =>
+									update(
+										"invitationPreset",
+										value === "custom" ? "custom" : "standard",
+									)
+								}
+							/>
+							<p className="mt-1 font-body text-[10px] leading-[1.6] text-inv-muted">
+								{form.invitationPreset === "custom"
+									? "Pilih bagian undangan yang tampil untuk tamu ini. Cover selalu tampil."
+									: "Ikut sisi groom/bride, semua bagian tampil."}
+							</p>
+							{form.invitationPreset === "custom" ? (
+								<div className="mt-3 divide-y divide-inv-rule rounded-2xl border border-inv-rule">
+									{INVITATION_SECTION_KEYS.map((key) => {
+										const enabled = form.invitationSections[key];
+										return (
+											<div
+												key={key}
+												className="flex items-center justify-between gap-3 px-3 py-2.5"
+											>
+												<span className="font-body text-[12px] text-inv-ink">
+													{INVITATION_SECTION_LABELS[key]}
+												</span>
+												<button
+													type="button"
+													role="switch"
+													aria-checked={enabled}
+													aria-label={`Tampilkan bagian ${INVITATION_SECTION_LABELS[key]}`}
+													onClick={() => toggleSection(key)}
+													className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent ${
+														enabled ? "bg-inv-accent" : "bg-inv-rule"
+													}`}
+												>
+													<span
+														aria-hidden="true"
+														className={`inline-block h-4 w-4 rounded-full bg-inv-bg transition-transform ${
+															enabled ? "translate-x-4" : "translate-x-0.5"
+														}`}
+													/>
+												</button>
+											</div>
+										);
+									})}
+								</div>
+							) : null}
 						</div>
 
 						<div className="mt-5 flex flex-wrap items-center gap-2">

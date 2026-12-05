@@ -105,7 +105,7 @@ tamu, pelacakan buka undangan, tab wall (lihat + hapus), shell dashboard.
    `.env` lokal dan `~/anaslabs/.env`, lalu **restart server**.
 4. Jalankan migrasi `supabase/migrations/0003_guests.sql` di SQL Editor (Task 2),
    lalu `0004_guest_details.sql` (kolom `ALAMAT`/`DIUNDANG` + identitas
-   nama+grup).
+   nama+grup), dan `0010_guest_invitation.sql` (detail undangan per tamu).
 
 **Catatan arsitektur:**
 - URL + publishable key Supabase **tidak** memakai variabel `VITE_*`. Image
@@ -209,6 +209,24 @@ memuat semua baris sekaligus.
       (dengan tooltip), filter "Buka undangan" dinonaktifkan saat Tipe=Fisik,
       filter buka hanya mencakup tamu `digital`, dan angka `opened` di ringkasan
       dihitung dari tamu digital saja.
+
+## Task 2e — Detail undangan per tamu
+
+Deliverable: tiap tamu bisa memakai undangan standar (ikut sisi groom/bride)
+atau memilih sendiri bagian yang tampil.
+
+- [x] `supabase/migrations/0010_guest_invitation.sql` — kolom
+      `invitation_preset` (`standard`/`custom`) dan `invitation_sections` (jsonb,
+      `NULL` = semua tampil).
+- [x] `src/lib/invitation-sections.ts` — daftar section, label, normalisasi,
+      resolve preset, dan anchor section pertama untuk petunjuk scroll cover.
+- [x] `src/lib/guest-lookup.ts` — membaca flag (fallback bila migrasi belum
+      jalan) dan mengirim section yang sudah di-resolve ke halaman undangan.
+- [x] `src/components/invitation/InvitationSections.tsx` — render kondisional;
+      cover selalu tampil dan petunjuk scroll diarahkan ke section pertama yang
+      terlihat. Musik ikut flag `music`.
+- [x] `src/components/dashboard/GuestEditDialog.tsx` — dropdown **DETAIL
+      UNDANGAN** (`Standar`/`Custom`) + tombol switch per bagian saat Custom.
 
 ## Task 3 — Edit & hapus tamu
 

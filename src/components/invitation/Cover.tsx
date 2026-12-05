@@ -8,6 +8,8 @@ interface CoverProps {
 	firstNames: string;
 	secondNames: string;
 	dateLabel: string;
+	/** First visible section anchor; null hides the scroll hint. */
+	scrollHref?: string | null;
 }
 
 /**
@@ -21,6 +23,7 @@ export default function Cover({
 	firstNames,
 	secondNames,
 	dateLabel,
+	scrollHref = "#mempelai",
 }: CoverProps) {
 	const { cover } = useInvitationContent();
 
@@ -70,12 +73,14 @@ export default function Cover({
 
 			{/* Pinned to the bottom, outside the centred block, so the artwork stays
 			    optically centred instead of being pushed up by the scroll hint. */}
-			<a
-				href="#mempelai"
-				className="absolute bottom-[max(16px,3vh)] left-1/2 inline-flex min-h-[44px] -translate-x-1/2 items-center px-4 font-body text-[12px] text-inv-muted transition-colors hover:text-inv-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-			>
-				{cover.scrollLabel}
-			</a>
+			{scrollHref ? (
+				<a
+					href={scrollHref}
+					className="absolute bottom-[max(16px,3vh)] left-1/2 inline-flex min-h-[44px] -translate-x-1/2 items-center px-4 font-body text-[12px] text-inv-muted transition-colors hover:text-inv-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
+				>
+					{cover.scrollLabel}
+				</a>
+			) : null}
 		</section>
 	);
 }

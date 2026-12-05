@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { findGuest } from "./guest-lookup";
 import type { GuestSide } from "./invitation-personalization";
+import type { InvitationSections } from "./invitation-sections";
 
 /**
  * Server-side guest lookup for `/invitation/:slug`.
@@ -18,6 +19,8 @@ export interface InvitationGuestView {
 	/** Group/address line under the name on the cover (already resolved). */
 	caption: string | null;
 	side: GuestSide | null;
+	/** Which sections this guest's invitation renders (resolved server-side). */
+	sections: InvitationSections;
 }
 
 export const getGuest = createServerFn({ method: "GET" })

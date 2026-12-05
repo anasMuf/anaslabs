@@ -1,6 +1,13 @@
 import { resolveGuest } from "#/data/invitation-guests";
 import { guestCoverCaption } from "./guest-caption";
 import type { GuestSide } from "./invitation-personalization";
+import {
+	ALL_INVITATION_SECTIONS,
+	type InvitationSections,
+	normalizeInvitationSections,
+	parseInvitationPreset,
+	resolveInvitationSections,
+} from "./invitation-sections";
 import { getSupabaseAdmin } from "./supabase-admin";
 
 export interface ResolvedGuest {
@@ -16,6 +23,11 @@ export interface ResolvedGuest {
 	 * mila = bride). This is safe to send to the browser; phone and group are not.
 	 */
 	side: GuestSide | null;
+	/**
+	 * Which invitation sections this guest may see. Resolved server-side so the
+	 * raw preset/flags (dashboard-only data) never reach the browser.
+	 */
+	sections: InvitationSections;
 }
 
 /** `source_sheet` is the only side marker the sheet import provides. */
@@ -25,8 +37,47 @@ function sideFromSource(source: string | null | undefined): GuestSide | null {
 	return null;
 }
 
+interface GuestLookupRow {
+	name: string | null;
+	source_sheet: string | null;
+	group_name: string | null;
+	address: string | null;
+	invitation_preset?: string | null;
+	invitation_sections?: unknown;
+}
+
 /**
- * Slug → display name (+ side), for the invitation page and the wall.
+ * Reads one guest by slug. Migration 0010 may not be applied yet, so a missing
+ * invitation column falls back to the pre-0010 shape instead of making the
+ * whole invitation 404.
+ */
+async function readGuestRow(key: string): Promise<GuestLookupRow | null> {
+	const supabase = getSupabaseAdmin();
+
+	const full = await supabase
+		.from("guests")
+		.select(
+			"name, source_sheet, group_name, address, invitation_preset, invitation_sections",
+		)
+		.eq("slug", key)
+		.maybeSingle();
+
+	if (!full.error) return (full.data as GuestLookupRow | null) ?? null;
+
+	if (full.error.code !== "42703") return null;
+
+	const legacy = await supabase
+		.from("guests")
+		.select("name, source_sheet, group_name, address")
+		.eq("slug", key)
+		.maybeSingle();
+
+	return (legacy.data as GuestLookupRow | null) ?? null;
+}
+
+/**
+ * Slug → display name (+ side + section flags), for the invitation page and the
+ * wall.
  *
  * Plain module (no server functions) so both `lib/guest.ts` and `lib/wall.ts`
  * can use it: the server-function bundler only lets a module expose server
@@ -34,26 +85,27 @@ function sideFromSource(source: string | null | undefined): GuestSide | null {
  *
  * The `guests` table wins; the hand-written map stays as a fallback so
  * `/invitation/test` and the original slugs keep working, and so the site still
- * renders before migration 0003 is applied. Fallback slugs have no side, so
- * they keep the default copy.
+ * renders before migration 0003 is applied. Fallback slugs have no side and no
+ * section overrides, so they keep the default copy and show everything.
  */
 export async function findGuest(slug: string): Promise<ResolvedGuest | null> {
 	const key = slug.trim().toLowerCase();
 	if (!key) return null;
 
 	try {
-		const supabase = getSupabaseAdmin();
-		const { data } = await supabase
-			.from("guests")
-			.select("name, source_sheet, group_name, address")
-			.eq("slug", key)
-			.maybeSingle();
+		const data = await readGuestRow(key);
 
 		if (data?.name) {
 			return {
 				name: data.name,
 				caption: guestCoverCaption(data.group_name, data.address),
 				side: sideFromSource(data.source_sheet),
+				sections: resolveInvitationSections(
+					parseInvitationPreset(data.invitation_preset),
+					data.invitation_sections
+						? normalizeInvitationSections(data.invitation_sections)
+						: null,
+				),
 			};
 		}
 	} catch {
@@ -61,5 +113,12 @@ export async function findGuest(slug: string): Promise<ResolvedGuest | null> {
 	}
 
 	const fallback = resolveGuest(key);
-	return fallback ? { name: fallback.name, caption: null, side: null } : null;
+	return fallback
+		? {
+				name: fallback.name,
+				caption: null,
+				side: null,
+				sections: ALL_INVITATION_SECTIONS,
+			}
+		: null;
 }

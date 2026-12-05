@@ -1,4 +1,9 @@
 import type { InvitationView } from "#/lib/invitation-personalization";
+import {
+	ALL_INVITATION_SECTIONS,
+	firstSectionAnchor,
+	type InvitationSections as SectionFlags,
+} from "#/lib/invitation-sections";
 import Cover from "./Cover";
 import Closing from "./sections/Closing";
 import Couple from "./sections/Couple";
@@ -12,6 +17,8 @@ interface InvitationSectionsProps {
 	guestName: string;
 	caption: string | null;
 	view: InvitationView;
+	/** Per-guest visibility; the cover is always rendered. */
+	sections?: SectionFlags;
 }
 
 /**
@@ -23,6 +30,7 @@ export default function InvitationSections({
 	guestName,
 	caption,
 	view,
+	sections = ALL_INVITATION_SECTIONS,
 }: InvitationSectionsProps) {
 	return (
 		<>
@@ -32,13 +40,18 @@ export default function InvitationSections({
 				firstNames={view.firstNames}
 				secondNames={view.secondNames}
 				dateLabel={view.coverDateLabel}
+				scrollHref={firstSectionAnchor(sections)}
 			/>
-			<Couple people={view.people} />
-			<Event events={view.events} intro={view.eventIntro} />
-			<Story namesLabel={view.namesLabel} />
-			<Photobooth slug={slug} />
-			<Gift gifts={view.gifts} />
-			<Closing firstNames={view.firstNames} secondNames={view.secondNames} />
+			{sections.couple ? <Couple people={view.people} /> : null}
+			{sections.event ? (
+				<Event events={view.events} intro={view.eventIntro} />
+			) : null}
+			{sections.story ? <Story namesLabel={view.namesLabel} /> : null}
+			{sections.photobooth ? <Photobooth slug={slug} /> : null}
+			{sections.gift ? <Gift gifts={view.gifts} /> : null}
+			{sections.closing ? (
+				<Closing firstNames={view.firstNames} secondNames={view.secondNames} />
+			) : null}
 		</>
 	);
 }

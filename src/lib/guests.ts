@@ -18,6 +18,12 @@ import {
 	planGuestImport,
 	slugifyGuestName,
 } from "./guest-import";
+import {
+	type InvitationPreset,
+	type InvitationSections,
+	normalizeInvitationSections,
+	parseInvitationPreset,
+} from "./invitation-sections";
 import { getSupabaseAdmin } from "./supabase-admin";
 
 /**
@@ -29,15 +35,19 @@ import { getSupabaseAdmin } from "./supabase-admin";
  */
 
 const GUEST_COLUMNS =
+	"id, slug, name, name_key, source_sheet, group_name, address, invited, delivery, phone, blast_channel, invitation_preset, invitation_sections, sent_at, invitation_opened_at, archived_at";
+
+/** Select sebelum migrasi 0010: kolom detail undangan per tamu belum ada. */
+const GUEST_COLUMNS_WITHOUT_INVITATION =
 	"id, slug, name, name_key, source_sheet, group_name, address, invited, delivery, phone, blast_channel, sent_at, invitation_opened_at, archived_at";
 
-/** Select sebelum migrasi 0009: dipakai sebagai fallback agar daftar tamu tidak
- * ikut rusak ketika kolom `blast_channel` belum ada. */
+/** Select sebelum migrasi 0009 (dan 0010): dipakai sebagai fallback terakhir
+ * agar daftar tamu tidak ikut rusak ketika kolom baru belum ada. */
 const GUEST_COLUMNS_LEGACY =
 	"id, slug, name, name_key, source_sheet, group_name, address, invited, delivery, phone, sent_at, invitation_opened_at, archived_at";
 
 const MIGRATION_HINT =
-	"Tabel guests belum lengkap. Jalankan supabase/migrations/0003_guests.sql lalu 0004_guest_details.sql di SQL Editor, kemudian coba lagi.";
+	"Tabel guests belum lengkap. Jalankan supabase/migrations/0003_guests.sql, lalu 0004_guest_details.sql, dan 0010_guest_invitation.sql di SQL Editor, kemudian coba lagi.";
 
 const PARSE_ERRORS: Record<Exclude<GuestParseIssue, "too-many">, string> = {
 	empty: "Tidak ada yang ditempel. Salin dulu baris tamu dari Google Sheets.",
@@ -59,6 +69,10 @@ export interface DashboardGuest {
 	phone: string | null;
 	/** Override nomor pengirim; null berarti ikut `source`. */
 	blastChannel: GuestSource | null;
+	/** Detail undangan: standar atau custom. */
+	invitationPreset: InvitationPreset;
+	/** Bagian yang tampil saat preset custom; selalu berisi semua kunci. */
+	invitationSections: InvitationSections;
 	sent: boolean;
 	openedAt: string | null;
 	archived: boolean;
@@ -76,6 +90,9 @@ interface GuestRow {
 	delivery: GuestDelivery;
 	phone: string | null;
 	blast_channel: GuestSource | null;
+	/** Kolom sejak migrasi 0010; optional agar fallback select tetap valid. */
+	invitation_preset?: string | null;
+	invitation_sections?: unknown;
 	sent_at: string | null;
 	invitation_opened_at: string | null;
 	archived_at: string | null;
@@ -93,6 +110,8 @@ function toDashboardGuest(row: GuestRow): DashboardGuest {
 		delivery: row.delivery,
 		phone: row.phone,
 		blastChannel: row.blast_channel ?? null,
+		invitationPreset: parseInvitationPreset(row.invitation_preset),
+		invitationSections: normalizeInvitationSections(row.invitation_sections),
 		sent: Boolean(row.sent_at),
 		openedAt: row.invitation_opened_at,
 		archived: Boolean(row.archived_at),
@@ -353,7 +372,11 @@ export const listGuestsPage = createServerFn({ method: "GET" })
 		};
 
 		let result = await runPage(GUEST_COLUMNS);
-		// 42703 = kolom belum ada (migrasi 0009 belum dijalankan).
+		// 42703 = kolom belum ada. Coba tanpa detail undangan (0010), lalu tanpa
+		// blast_channel (0009), supaya daftar tamu tetap jalan sebelum migrasi.
+		if (result.error?.code === "42703") {
+			result = await runPage(GUEST_COLUMNS_WITHOUT_INVITATION);
+		}
 		if (result.error?.code === "42703") {
 			result = await runPage(GUEST_COLUMNS_LEGACY);
 		}
@@ -485,9 +508,17 @@ export const importGuests = createServerFn({ method: "POST" })
 		const supabase = getSupabaseAdmin();
 		// Load every guest, not just this sheet: `slug` is unique across the whole
 		// table, so a Mila name must not reuse a slug Anas already took.
-		const { data: rows, error } = await supabase
-			.from("guests")
-			.select(GUEST_COLUMNS);
+		let loaded = await supabase.from("guests").select(GUEST_COLUMNS);
+		if (loaded.error?.code === "42703") {
+			loaded = await supabase
+				.from("guests")
+				.select(GUEST_COLUMNS_WITHOUT_INVITATION);
+		}
+		if (loaded.error?.code === "42703") {
+			loaded = await supabase.from("guests").select(GUEST_COLUMNS_LEGACY);
+		}
+
+		const { data: rows, error } = loaded;
 
 		if (error) {
 			return {
@@ -740,6 +771,8 @@ export const updateGuest = createServerFn({ method: "POST" })
 			delivery?: string;
 			phone?: string;
 			blastChannel?: string;
+			invitationPreset?: string;
+			invitationSections?: unknown;
 		}) => ({
 			id: String(data?.id ?? "")
 				.trim()
@@ -754,6 +787,8 @@ export const updateGuest = createServerFn({ method: "POST" })
 			delivery: data?.delivery === "fisik" ? "fisik" : "digital",
 			phone: String(data?.phone ?? ""),
 			blastChannel: parseBlastChannel(data?.blastChannel),
+			invitationPreset: parseInvitationPreset(data?.invitationPreset),
+			invitationSections: normalizeInvitationSections(data?.invitationSections),
 		}),
 	)
 	.handler(async ({ data }): Promise<GuestMutation> => {
@@ -775,6 +810,8 @@ export const updateGuest = createServerFn({ method: "POST" })
 				delivery: data.delivery,
 				phone: normalizeGuestPhone(data.phone),
 				blast_channel: data.blastChannel,
+				invitation_preset: data.invitationPreset,
+				invitation_sections: data.invitationSections,
 				updated_at: new Date().toISOString(),
 			})
 			.eq("id", data.id)
