@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Switch from "#/components/dashboard/Switch";
 
 /**
  * Small form primitives shared by the content editor sections.
@@ -114,13 +115,8 @@ export function ToggleField({
 	hint?: string;
 }) {
 	return (
-		<label className="flex items-start gap-2.5">
-			<input
-				type="checkbox"
-				checked={checked}
-				onChange={(event) => onChange(event.target.checked)}
-				className="mt-0.5 h-4 w-4 accent-inv-accent"
-			/>
+		<div className="flex items-start gap-2.5">
+			<Switch checked={checked} onChange={onChange} label={label} />
 			<span>
 				<span className="block font-body text-[11px] text-inv-ink">
 					{label}
@@ -131,7 +127,7 @@ export function ToggleField({
 					</span>
 				) : null}
 			</span>
-		</label>
+		</div>
 	);
 }
 

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { MessagePreview } from "#/components/dashboard/blast/MessagePreview";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
+import Switch from "#/components/dashboard/Switch";
 import { useToast } from "#/components/invitation/ui/Toast";
 import { buildLinkPreview, resolveLinkVersion } from "#/lib/blast/link-preview";
 import { getInvitationMeta } from "#/lib/blast/og";
@@ -348,19 +349,17 @@ function BlastSendPage() {
 							{GUEST_SOURCE_LABELS[option]}
 						</button>
 					))}
-					<label className="ml-auto flex items-center gap-2 font-body text-[11px] text-inv-muted">
-						<input
-							type="checkbox"
+					<div className="ml-auto flex items-center gap-2 font-body text-[11px] text-inv-muted">
+						<span>Hanya yang belum terkirim</span>
+						<Switch
 							checked={onlyUnsent}
-							onChange={(event) => {
-								const next = event.target.checked;
+							label="Hanya yang belum terkirim"
+							onChange={(next) => {
 								setOnlyUnsent(next);
 								void refreshAudience(next, source);
 							}}
-							className="h-3.5 w-3.5"
 						/>
-						Hanya yang belum terkirim
-					</label>
+					</div>
 				</div>
 
 				<div className="mt-3 grid gap-2 font-body text-[11px] text-inv-muted sm:grid-cols-3">

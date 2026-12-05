@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
+import Switch from "#/components/dashboard/Switch";
 import { useToast } from "#/components/invitation/ui/Toast";
 import { GUEST_SOURCE_LABELS, phoneInput } from "#/lib/guest-import";
 import type { DashboardGuest } from "#/lib/guests";
@@ -371,23 +372,11 @@ export default function GuestEditDialog({
 												<span className="font-body text-[12px] text-inv-ink">
 													{INVITATION_SECTION_LABELS[key]}
 												</span>
-												<button
-													type="button"
-													role="switch"
-													aria-checked={enabled}
-													aria-label={`Tampilkan bagian ${INVITATION_SECTION_LABELS[key]}`}
-													onClick={() => toggleSection(key)}
-													className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent ${
-														enabled ? "bg-inv-accent" : "bg-inv-rule"
-													}`}
-												>
-													<span
-														aria-hidden="true"
-														className={`inline-block h-4 w-4 rounded-full bg-inv-bg transition-transform ${
-															enabled ? "translate-x-4" : "translate-x-0.5"
-														}`}
-													/>
-												</button>
+												<Switch
+													checked={enabled}
+													label={`Tampilkan bagian ${INVITATION_SECTION_LABELS[key]}`}
+													onChange={() => toggleSection(key)}
+												/>
 											</div>
 										);
 									})}

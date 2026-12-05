@@ -1,9 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import {
 	Images,
 	type LucideIcon,
 	Mail,
-	PenLine,
 	Send,
 	Smartphone,
 	Users,
@@ -167,38 +165,17 @@ function Card({
 	children: React.ReactNode;
 }) {
 	return (
-		<div className="rounded-3xl border border-inv-rule bg-inv-card px-4 py-4">
+		<div className="flex h-full flex-col rounded-3xl border border-inv-rule bg-inv-card px-4 py-4">
 			<p className="font-display text-[16px] leading-tight">{title}</p>
 			{description ? (
 				<p className="mt-0.5 font-body text-[10.5px] leading-[1.6] text-inv-muted">
 					{description}
 				</p>
 			) : null}
-			<div className="mt-3">{children}</div>
+			<div className="mt-3 flex flex-1 flex-col justify-center">{children}</div>
 		</div>
 	);
 }
-
-const SHORTCUTS = [
-	{
-		to: "/dashboard/konten",
-		icon: PenLine,
-		title: "Konten Undangan",
-		description: "Editor, photobooth, dan photo wall.",
-	},
-	{
-		to: "/dashboard/tamu",
-		icon: Users,
-		title: "Daftar Tamu",
-		description: "Cari tamu, kirim link, dan impor dari sheet.",
-	},
-	{
-		to: "/dashboard/blast",
-		icon: Send,
-		title: "Blast WhatsApp",
-		description: "Kirim undangan massal dan pantau status.",
-	},
-] as const;
 
 export default function SummaryDashboard({
 	summary,
@@ -216,7 +193,7 @@ export default function SummaryDashboard({
 	const pending = blast.queued + blast.sending;
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-5 lg:min-h-[calc(100dvh-4rem)]">
 			<header>
 				<p className="font-body text-[10px] font-semibold uppercase tracking-[0.18em] text-inv-accent">
 					{countdownText(daysUntil)}
@@ -270,7 +247,7 @@ export default function SummaryDashboard({
 				/>
 			</section>
 
-			<section className="grid gap-4 lg:grid-cols-2">
+			<section className="grid gap-4 lg:flex-1 lg:grid-cols-2">
 				<Card
 					title="Perjalanan tamu"
 					description="Dari total tamu sampai undangan dibuka."
@@ -306,7 +283,7 @@ export default function SummaryDashboard({
 				</Card>
 			</section>
 
-			<section className="grid gap-4 lg:grid-cols-2">
+			<section className="grid gap-4 lg:flex-1 lg:grid-cols-2">
 				<Card
 					title="Status blast WhatsApp"
 					description="Hasil pengiriman pesan undangan digital."
@@ -363,28 +340,6 @@ export default function SummaryDashboard({
 						})}
 					</div>
 				</Card>
-			</section>
-
-			<section className="grid gap-2 sm:grid-cols-3">
-				{SHORTCUTS.map(({ to, icon: Icon, title, description }) => (
-					<Link
-						key={to}
-						to={to}
-						className="group flex items-center gap-3 rounded-2xl border border-inv-rule bg-inv-card px-4 py-3 transition-colors hover:bg-inv-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-					>
-						<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-inv-accent/10 text-inv-accent">
-							<Icon className="h-4 w-4" aria-hidden="true" />
-						</span>
-						<span className="min-w-0">
-							<span className="block font-body text-[12px] font-semibold text-inv-ink">
-								{title}
-							</span>
-							<span className="block truncate font-body text-[10px] text-inv-muted">
-								{description}
-							</span>
-						</span>
-					</Link>
-				))}
 			</section>
 		</div>
 	);
