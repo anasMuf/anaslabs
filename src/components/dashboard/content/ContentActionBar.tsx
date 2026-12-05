@@ -37,7 +37,7 @@ export default function ContentActionBar({
 	label = "KONTEN",
 }: ContentActionBarProps) {
 	return (
-		<div className="fixed inset-x-0 bottom-0 z-40 border-t border-inv-rule bg-inv-bg/95 backdrop-blur">
+		<div className="fixed inset-x-0 bottom-0 z-40 border-t border-inv-rule bg-inv-bg/95 backdrop-blur lg:left-64">
 			<div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] sm:px-5">
 				<div className="min-w-0 flex-1">
 					<p className="font-body text-[9.5px] font-semibold tracking-[0.16em] text-inv-accent">

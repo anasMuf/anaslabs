@@ -1,159 +1,74 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { signOutDashboard } from "#/lib/dashboard-auth";
+import { createFileRoute } from "@tanstack/react-router";
+import SummaryDashboard from "#/components/dashboard/SummaryDashboard";
+import { getDashboardSummary } from "#/lib/dashboard-summary";
+import { getInvitationContentForDashboard } from "#/lib/invitation-content";
+
+function daysUntil(dateOnly: string): number | null {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOnly);
+	if (!match) return null;
+
+	const target = Date.UTC(
+		Number(match[1]),
+		Number(match[2]) - 1,
+		Number(match[3]),
+	);
+	const now = new Date();
+	const today = Date.UTC(
+		now.getUTCFullYear(),
+		now.getUTCMonth(),
+		now.getUTCDate(),
+	);
+
+	return Math.round((target - today) / 86_400_000);
+}
 
 export const Route = createFileRoute("/dashboard/")({
+	loader: async () => {
+		try {
+			const [summary, content] = await Promise.all([
+				getDashboardSummary(),
+				getInvitationContentForDashboard().catch(() => null),
+			]);
+			const weddingDate = content?.ok ? content.content.cover.startDate : null;
+
+			return {
+				ok: true as const,
+				summary,
+				daysUntil: weddingDate ? daysUntil(weddingDate) : null,
+			};
+		} catch (error) {
+			return {
+				ok: false as const,
+				error:
+					error instanceof Error ? error.message : "Gagal memuat ringkasan.",
+			};
+		}
+	},
 	component: DashboardOverview,
 });
 
 function DashboardOverview() {
-	const navigate = useNavigate();
+	const data = Route.useLoaderData();
 	const { user } = Route.useRouteContext();
 
 	if (!user) return null;
 
-	async function handleSignOut() {
-		await signOutDashboard();
-		await navigate({ to: "/dashboard/login", replace: true });
+	if (!data.ok) {
+		return (
+			<div className="rounded-3xl border border-inv-accent/30 bg-inv-card px-5 py-4">
+				<h1 className="font-display text-[20px]">Ringkasan</h1>
+				<p className="mt-2 font-body text-[12px] leading-[1.7] text-inv-muted">
+					{data.error}
+				</p>
+			</div>
+		);
 	}
 
 	return (
-		<div className="flex flex-col gap-5">
-			<div>
-				<h1 className="font-display text-[26px] leading-tight">
-					Selamat datang
-				</h1>
-				<p className="mt-1 font-body text-[12px] leading-[1.7] text-inv-muted">
-					Masuk sebagai {user.email}.
-				</p>
-			</div>
-
-			<div className="grid gap-3 sm:grid-cols-2">
-				<Link
-					to="/dashboard/konten"
-					className="flex items-start justify-between gap-4 rounded-3xl border border-inv-rule bg-inv-card px-5 py-4 transition-colors hover:bg-inv-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-				>
-					<div>
-						<p className="font-display text-[18px] leading-tight">
-							Konten Undangan
-						</p>
-						<p className="mt-1 font-body text-[11px] leading-[1.7] text-inv-muted">
-							Ubah teks, acara, cerita, dan musik dengan pratinjau langsung.
-						</p>
-					</div>
-					<span
-						aria-hidden="true"
-						className="mt-1 font-body text-[14px] text-inv-muted"
-					>
-						→
-					</span>
-				</Link>
-
-				<Link
-					to="/dashboard/tamu"
-					className="flex items-start justify-between gap-4 rounded-3xl border border-inv-rule bg-inv-card px-5 py-4 transition-colors hover:bg-inv-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-				>
-					<div>
-						<p className="font-display text-[18px] leading-tight">
-							Daftar Tamu
-						</p>
-						<p className="mt-1 font-body text-[11px] leading-[1.7] text-inv-muted">
-							Cari tamu, salin link undangan, tandai terkirim, dan pantau siapa
-							yang sudah membuka.
-						</p>
-					</div>
-					<span
-						aria-hidden="true"
-						className="mt-1 font-body text-[14px] text-inv-muted"
-					>
-						→
-					</span>
-				</Link>
-
-				<Link
-					to="/dashboard/impor"
-					className="flex items-start justify-between gap-4 rounded-3xl border border-inv-rule bg-inv-card px-5 py-4 transition-colors hover:bg-inv-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-				>
-					<div>
-						<p className="font-display text-[18px] leading-tight">Impor Tamu</p>
-						<p className="mt-1 font-body text-[11px] leading-[1.7] text-inv-muted">
-							Tempel salinan dari Google Sheets, lihat pratinjau, lalu terapkan.
-						</p>
-					</div>
-					<span
-						aria-hidden="true"
-						className="mt-1 font-body text-[14px] text-inv-muted"
-					>
-						→
-					</span>
-				</Link>
-
-				<Link
-					to="/dashboard/blast"
-					className="flex items-start justify-between gap-4 rounded-3xl border border-inv-rule bg-inv-card px-5 py-4 transition-colors hover:bg-inv-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-				>
-					<div>
-						<p className="font-display text-[18px] leading-tight">
-							Blast WhatsApp
-						</p>
-						<p className="mt-1 font-body text-[11px] leading-[1.7] text-inv-muted">
-							Atur dua nomor Wablas, susun pesan, kirim massal, dan pantau
-							status pengiriman.
-						</p>
-					</div>
-					<span
-						aria-hidden="true"
-						className="mt-1 font-body text-[14px] text-inv-muted"
-					>
-						→
-					</span>
-				</Link>
-
-				<Link
-					to="/dashboard/photobooth"
-					className="flex items-start justify-between gap-4 rounded-3xl border border-inv-rule bg-inv-card px-5 py-4 transition-colors hover:bg-inv-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-				>
-					<div>
-						<p className="font-display text-[18px] leading-tight">Photobooth</p>
-						<p className="mt-1 font-body text-[11px] leading-[1.7] text-inv-muted">
-							Ubah teks kartu, nama file, skala, dan lihat pratinjau semua
-							layout.
-						</p>
-					</div>
-					<span
-						aria-hidden="true"
-						className="mt-1 font-body text-[14px] text-inv-muted"
-					>
-						→
-					</span>
-				</Link>
-
-				<Link
-					to="/dashboard/wall"
-					className="flex items-start justify-between gap-4 rounded-3xl border border-inv-rule bg-inv-card px-5 py-4 transition-colors hover:bg-inv-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-				>
-					<div>
-						<p className="font-display text-[18px] leading-tight">Photo Wall</p>
-						<p className="mt-1 font-body text-[11px] leading-[1.7] text-inv-muted">
-							Lihat kartu yang dikirim tamu, putar ucapan suara, dan hapus yang
-							tidak diinginkan.
-						</p>
-					</div>
-					<span
-						aria-hidden="true"
-						className="mt-1 font-body text-[14px] text-inv-muted"
-					>
-						→
-					</span>
-				</Link>
-			</div>
-
-			<button
-				type="button"
-				onClick={() => void handleSignOut()}
-				className="self-start rounded-full border border-inv-ink/25 px-5 py-3 font-body text-[12px] transition-colors hover:bg-inv-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
-			>
-				Keluar
-			</button>
-		</div>
+		<SummaryDashboard
+			summary={data.summary}
+			daysUntil={data.daysUntil}
+			email={user.email}
+		/>
 	);
 }

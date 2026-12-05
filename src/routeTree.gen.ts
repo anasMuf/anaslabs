@@ -28,11 +28,16 @@ import { Route as DashboardAuthRouteImport } from './routes/dashboard.auth'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as SiteAboutRouteImport } from './routes/_site.about'
 import { Route as InvitationSlugIndexRouteImport } from './routes/invitation.$slug.index'
+import { Route as DashboardTamuIndexRouteImport } from './routes/dashboard.tamu.index'
+import { Route as DashboardKontenIndexRouteImport } from './routes/dashboard.konten.index'
 import { Route as DashboardBlastIndexRouteImport } from './routes/dashboard.blast.index'
 import { Route as SiteProjectsIndexRouteImport } from './routes/_site.projects.index'
 import { Route as SiteBlogIndexRouteImport } from './routes/_site.blog.index'
 import { Route as InvitationSlugWallRouteImport } from './routes/invitation.$slug.wall'
 import { Route as InvitationSlugPhotoboothRouteImport } from './routes/invitation.$slug.photobooth'
+import { Route as DashboardTamuImporRouteImport } from './routes/dashboard.tamu.impor'
+import { Route as DashboardKontenWallRouteImport } from './routes/dashboard.konten.wall'
+import { Route as DashboardKontenPhotoboothRouteImport } from './routes/dashboard.konten.photobooth'
 import { Route as DashboardBlastTrackingRouteImport } from './routes/dashboard.blast.tracking'
 import { Route as DashboardBlastTemplateRouteImport } from './routes/dashboard.blast.template'
 import { Route as DashboardBlastSetupRouteImport } from './routes/dashboard.blast.setup'
@@ -137,6 +142,16 @@ const InvitationSlugIndexRoute = InvitationSlugIndexRouteImport.update({
   path: '/',
   getParentRoute: () => InvitationSlugRoute,
 } as any)
+const DashboardTamuIndexRoute = DashboardTamuIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardTamuRoute,
+} as any)
+const DashboardKontenIndexRoute = DashboardKontenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardKontenRoute,
+} as any)
 const DashboardBlastIndexRoute = DashboardBlastIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -162,6 +177,22 @@ const InvitationSlugPhotoboothRoute =
     id: '/photobooth',
     path: '/photobooth',
     getParentRoute: () => InvitationSlugRoute,
+  } as any)
+const DashboardTamuImporRoute = DashboardTamuImporRouteImport.update({
+  id: '/impor',
+  path: '/impor',
+  getParentRoute: () => DashboardTamuRoute,
+} as any)
+const DashboardKontenWallRoute = DashboardKontenWallRouteImport.update({
+  id: '/wall',
+  path: '/wall',
+  getParentRoute: () => DashboardKontenRoute,
+} as any)
+const DashboardKontenPhotoboothRoute =
+  DashboardKontenPhotoboothRouteImport.update({
+    id: '/photobooth',
+    path: '/photobooth',
+    getParentRoute: () => DashboardKontenRoute,
   } as any)
 const DashboardBlastTrackingRoute = DashboardBlastTrackingRouteImport.update({
   id: '/tracking',
@@ -220,10 +251,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/blast': typeof DashboardBlastRouteWithChildren
   '/dashboard/fotobooth': typeof DashboardFotoboothRoute
   '/dashboard/impor': typeof DashboardImporRoute
-  '/dashboard/konten': typeof DashboardKontenRoute
+  '/dashboard/konten': typeof DashboardKontenRouteWithChildren
   '/dashboard/login': typeof DashboardLoginRoute
   '/dashboard/photobooth': typeof DashboardPhotoboothRoute
-  '/dashboard/tamu': typeof DashboardTamuRoute
+  '/dashboard/tamu': typeof DashboardTamuRouteWithChildren
   '/dashboard/wall': typeof DashboardWallRoute
   '/invitation/$slug': typeof InvitationSlugRouteWithChildren
   '/dashboard/': typeof DashboardIndexRoute
@@ -236,11 +267,16 @@ export interface FileRoutesByFullPath {
   '/dashboard/blast/setup': typeof DashboardBlastSetupRoute
   '/dashboard/blast/template': typeof DashboardBlastTemplateRoute
   '/dashboard/blast/tracking': typeof DashboardBlastTrackingRoute
+  '/dashboard/konten/photobooth': typeof DashboardKontenPhotoboothRoute
+  '/dashboard/konten/wall': typeof DashboardKontenWallRoute
+  '/dashboard/tamu/impor': typeof DashboardTamuImporRoute
   '/invitation/$slug/photobooth': typeof InvitationSlugPhotoboothRoute
   '/invitation/$slug/wall': typeof InvitationSlugWallRoute
   '/blog/': typeof SiteBlogIndexRoute
   '/projects/': typeof SiteProjectsIndexRoute
   '/dashboard/blast/': typeof DashboardBlastIndexRoute
+  '/dashboard/konten/': typeof DashboardKontenIndexRoute
+  '/dashboard/tamu/': typeof DashboardTamuIndexRoute
   '/invitation/$slug/': typeof InvitationSlugIndexRoute
 }
 export interface FileRoutesByTo {
@@ -251,10 +287,8 @@ export interface FileRoutesByTo {
   '/dashboard/auth': typeof DashboardAuthRoute
   '/dashboard/fotobooth': typeof DashboardFotoboothRoute
   '/dashboard/impor': typeof DashboardImporRoute
-  '/dashboard/konten': typeof DashboardKontenRoute
   '/dashboard/login': typeof DashboardLoginRoute
   '/dashboard/photobooth': typeof DashboardPhotoboothRoute
-  '/dashboard/tamu': typeof DashboardTamuRoute
   '/dashboard/wall': typeof DashboardWallRoute
   '/': typeof SiteIndexRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -267,11 +301,16 @@ export interface FileRoutesByTo {
   '/dashboard/blast/setup': typeof DashboardBlastSetupRoute
   '/dashboard/blast/template': typeof DashboardBlastTemplateRoute
   '/dashboard/blast/tracking': typeof DashboardBlastTrackingRoute
+  '/dashboard/konten/photobooth': typeof DashboardKontenPhotoboothRoute
+  '/dashboard/konten/wall': typeof DashboardKontenWallRoute
+  '/dashboard/tamu/impor': typeof DashboardTamuImporRoute
   '/invitation/$slug/photobooth': typeof InvitationSlugPhotoboothRoute
   '/invitation/$slug/wall': typeof InvitationSlugWallRoute
   '/blog': typeof SiteBlogIndexRoute
   '/projects': typeof SiteProjectsIndexRoute
   '/dashboard/blast': typeof DashboardBlastIndexRoute
+  '/dashboard/konten': typeof DashboardKontenIndexRoute
+  '/dashboard/tamu': typeof DashboardTamuIndexRoute
   '/invitation/$slug': typeof InvitationSlugIndexRoute
 }
 export interface FileRoutesById {
@@ -286,10 +325,10 @@ export interface FileRoutesById {
   '/dashboard/blast': typeof DashboardBlastRouteWithChildren
   '/dashboard/fotobooth': typeof DashboardFotoboothRoute
   '/dashboard/impor': typeof DashboardImporRoute
-  '/dashboard/konten': typeof DashboardKontenRoute
+  '/dashboard/konten': typeof DashboardKontenRouteWithChildren
   '/dashboard/login': typeof DashboardLoginRoute
   '/dashboard/photobooth': typeof DashboardPhotoboothRoute
-  '/dashboard/tamu': typeof DashboardTamuRoute
+  '/dashboard/tamu': typeof DashboardTamuRouteWithChildren
   '/dashboard/wall': typeof DashboardWallRoute
   '/invitation/$slug': typeof InvitationSlugRouteWithChildren
   '/_site/': typeof SiteIndexRoute
@@ -303,11 +342,16 @@ export interface FileRoutesById {
   '/dashboard/blast/setup': typeof DashboardBlastSetupRoute
   '/dashboard/blast/template': typeof DashboardBlastTemplateRoute
   '/dashboard/blast/tracking': typeof DashboardBlastTrackingRoute
+  '/dashboard/konten/photobooth': typeof DashboardKontenPhotoboothRoute
+  '/dashboard/konten/wall': typeof DashboardKontenWallRoute
+  '/dashboard/tamu/impor': typeof DashboardTamuImporRoute
   '/invitation/$slug/photobooth': typeof InvitationSlugPhotoboothRoute
   '/invitation/$slug/wall': typeof InvitationSlugWallRoute
   '/_site/blog/': typeof SiteBlogIndexRoute
   '/_site/projects/': typeof SiteProjectsIndexRoute
   '/dashboard/blast/': typeof DashboardBlastIndexRoute
+  '/dashboard/konten/': typeof DashboardKontenIndexRoute
+  '/dashboard/tamu/': typeof DashboardTamuIndexRoute
   '/invitation/$slug/': typeof InvitationSlugIndexRoute
 }
 export interface FileRouteTypes {
@@ -339,11 +383,16 @@ export interface FileRouteTypes {
     | '/dashboard/blast/setup'
     | '/dashboard/blast/template'
     | '/dashboard/blast/tracking'
+    | '/dashboard/konten/photobooth'
+    | '/dashboard/konten/wall'
+    | '/dashboard/tamu/impor'
     | '/invitation/$slug/photobooth'
     | '/invitation/$slug/wall'
     | '/blog/'
     | '/projects/'
     | '/dashboard/blast/'
+    | '/dashboard/konten/'
+    | '/dashboard/tamu/'
     | '/invitation/$slug/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -354,10 +403,8 @@ export interface FileRouteTypes {
     | '/dashboard/auth'
     | '/dashboard/fotobooth'
     | '/dashboard/impor'
-    | '/dashboard/konten'
     | '/dashboard/login'
     | '/dashboard/photobooth'
-    | '/dashboard/tamu'
     | '/dashboard/wall'
     | '/'
     | '/dashboard'
@@ -370,11 +417,16 @@ export interface FileRouteTypes {
     | '/dashboard/blast/setup'
     | '/dashboard/blast/template'
     | '/dashboard/blast/tracking'
+    | '/dashboard/konten/photobooth'
+    | '/dashboard/konten/wall'
+    | '/dashboard/tamu/impor'
     | '/invitation/$slug/photobooth'
     | '/invitation/$slug/wall'
     | '/blog'
     | '/projects'
     | '/dashboard/blast'
+    | '/dashboard/konten'
+    | '/dashboard/tamu'
     | '/invitation/$slug'
   id:
     | '__root__'
@@ -405,11 +457,16 @@ export interface FileRouteTypes {
     | '/dashboard/blast/setup'
     | '/dashboard/blast/template'
     | '/dashboard/blast/tracking'
+    | '/dashboard/konten/photobooth'
+    | '/dashboard/konten/wall'
+    | '/dashboard/tamu/impor'
     | '/invitation/$slug/photobooth'
     | '/invitation/$slug/wall'
     | '/_site/blog/'
     | '/_site/projects/'
     | '/dashboard/blast/'
+    | '/dashboard/konten/'
+    | '/dashboard/tamu/'
     | '/invitation/$slug/'
   fileRoutesById: FileRoutesById
 }
@@ -558,6 +615,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvitationSlugIndexRouteImport
       parentRoute: typeof InvitationSlugRoute
     }
+    '/dashboard/tamu/': {
+      id: '/dashboard/tamu/'
+      path: '/'
+      fullPath: '/dashboard/tamu/'
+      preLoaderRoute: typeof DashboardTamuIndexRouteImport
+      parentRoute: typeof DashboardTamuRoute
+    }
+    '/dashboard/konten/': {
+      id: '/dashboard/konten/'
+      path: '/'
+      fullPath: '/dashboard/konten/'
+      preLoaderRoute: typeof DashboardKontenIndexRouteImport
+      parentRoute: typeof DashboardKontenRoute
+    }
     '/dashboard/blast/': {
       id: '/dashboard/blast/'
       path: '/'
@@ -592,6 +663,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/invitation/$slug/photobooth'
       preLoaderRoute: typeof InvitationSlugPhotoboothRouteImport
       parentRoute: typeof InvitationSlugRoute
+    }
+    '/dashboard/tamu/impor': {
+      id: '/dashboard/tamu/impor'
+      path: '/impor'
+      fullPath: '/dashboard/tamu/impor'
+      preLoaderRoute: typeof DashboardTamuImporRouteImport
+      parentRoute: typeof DashboardTamuRoute
+    }
+    '/dashboard/konten/wall': {
+      id: '/dashboard/konten/wall'
+      path: '/wall'
+      fullPath: '/dashboard/konten/wall'
+      preLoaderRoute: typeof DashboardKontenWallRouteImport
+      parentRoute: typeof DashboardKontenRoute
+    }
+    '/dashboard/konten/photobooth': {
+      id: '/dashboard/konten/photobooth'
+      path: '/photobooth'
+      fullPath: '/dashboard/konten/photobooth'
+      preLoaderRoute: typeof DashboardKontenPhotoboothRouteImport
+      parentRoute: typeof DashboardKontenRoute
     }
     '/dashboard/blast/tracking': {
       id: '/dashboard/blast/tracking'
@@ -703,15 +795,45 @@ const DashboardBlastRouteWithChildren = DashboardBlastRoute._addFileChildren(
   DashboardBlastRouteChildren,
 )
 
+interface DashboardKontenRouteChildren {
+  DashboardKontenPhotoboothRoute: typeof DashboardKontenPhotoboothRoute
+  DashboardKontenWallRoute: typeof DashboardKontenWallRoute
+  DashboardKontenIndexRoute: typeof DashboardKontenIndexRoute
+}
+
+const DashboardKontenRouteChildren: DashboardKontenRouteChildren = {
+  DashboardKontenPhotoboothRoute: DashboardKontenPhotoboothRoute,
+  DashboardKontenWallRoute: DashboardKontenWallRoute,
+  DashboardKontenIndexRoute: DashboardKontenIndexRoute,
+}
+
+const DashboardKontenRouteWithChildren = DashboardKontenRoute._addFileChildren(
+  DashboardKontenRouteChildren,
+)
+
+interface DashboardTamuRouteChildren {
+  DashboardTamuImporRoute: typeof DashboardTamuImporRoute
+  DashboardTamuIndexRoute: typeof DashboardTamuIndexRoute
+}
+
+const DashboardTamuRouteChildren: DashboardTamuRouteChildren = {
+  DashboardTamuImporRoute: DashboardTamuImporRoute,
+  DashboardTamuIndexRoute: DashboardTamuIndexRoute,
+}
+
+const DashboardTamuRouteWithChildren = DashboardTamuRoute._addFileChildren(
+  DashboardTamuRouteChildren,
+)
+
 interface DashboardRouteChildren {
   DashboardAuthRoute: typeof DashboardAuthRoute
   DashboardBlastRoute: typeof DashboardBlastRouteWithChildren
   DashboardFotoboothRoute: typeof DashboardFotoboothRoute
   DashboardImporRoute: typeof DashboardImporRoute
-  DashboardKontenRoute: typeof DashboardKontenRoute
+  DashboardKontenRoute: typeof DashboardKontenRouteWithChildren
   DashboardLoginRoute: typeof DashboardLoginRoute
   DashboardPhotoboothRoute: typeof DashboardPhotoboothRoute
-  DashboardTamuRoute: typeof DashboardTamuRoute
+  DashboardTamuRoute: typeof DashboardTamuRouteWithChildren
   DashboardWallRoute: typeof DashboardWallRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
@@ -721,10 +843,10 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardBlastRoute: DashboardBlastRouteWithChildren,
   DashboardFotoboothRoute: DashboardFotoboothRoute,
   DashboardImporRoute: DashboardImporRoute,
-  DashboardKontenRoute: DashboardKontenRoute,
+  DashboardKontenRoute: DashboardKontenRouteWithChildren,
   DashboardLoginRoute: DashboardLoginRoute,
   DashboardPhotoboothRoute: DashboardPhotoboothRoute,
-  DashboardTamuRoute: DashboardTamuRoute,
+  DashboardTamuRoute: DashboardTamuRouteWithChildren,
   DashboardWallRoute: DashboardWallRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
