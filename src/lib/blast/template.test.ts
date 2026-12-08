@@ -48,7 +48,7 @@ describe("renderTemplate", () => {
 	it("replaces every supported variable", () => {
 		const body = "{nama}|{grup}|{alamat}|{diundang}|{link}|{mempelai}";
 		expect(renderTemplate(body, guest)).toBe(
-			`Budi Santoso|Unhasy|Jombang|Sekalian|https://anaslabs.my.id/invitation/budi-santoso|${DEFAULT_COUPLE_NAME}`,
+			`Budi Santoso|Unhasy|Jombang|- Sekalian|https://anaslabs.my.id/invitation/budi-santoso|${DEFAULT_COUPLE_NAME}`,
 		);
 	});
 
@@ -61,7 +61,38 @@ describe("renderTemplate", () => {
 				address: null,
 				invited: null,
 			}),
-		).toBe("tamu|-|-");
+		).toBe("tamu|-|");
+	});
+
+	it("renders an empty DIUNDANG as nothing", () => {
+		expect(
+			renderTemplate("Diundang: {diundang}", { ...guest, invited: null }),
+		).toBe("Diundang:");
+		expect(
+			renderTemplate("Diundang: {diundang}", { ...guest, invited: " - " }),
+		).toBe("Diundang:");
+	});
+
+	it("prefixes a filled DIUNDANG with a dash", () => {
+		expect(renderTemplate("{diundang}", guest)).toBe("- Sekalian");
+	});
+
+	it("drops a line that only contains an empty DIUNDANG", () => {
+		expect(
+			renderTemplate("Halo {nama},\n{diundang}\n\nSampai jumpa", {
+				...guest,
+				invited: "-",
+			}),
+		).toBe("Halo Budi Santoso,\n\nSampai jumpa");
+	});
+
+	it("cleans spacing left by an empty variable", () => {
+		expect(
+			renderTemplate("Halo {nama} {diundang} ,", {
+				...guest,
+				invited: null,
+			}),
+		).toBe("Halo Budi Santoso,");
 	});
 
 	it("accepts a custom site url and couple name", () => {

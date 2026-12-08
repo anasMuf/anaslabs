@@ -30,7 +30,7 @@ export const TEMPLATE_VARIABLE_HELP: Array<{
 	{ key: "nama", label: "Nama tamu" },
 	{ key: "grup", label: "Grup/keterangan (default: tamu)" },
 	{ key: "alamat", label: "Alamat (default: -)" },
-	{ key: "diundang", label: "Kolom DIUNDANG (default: -)" },
+	{ key: "diundang", label: "Kolom DIUNDANG (kosong → tidak tampil)" },
 	{ key: "link", label: "Link undangan tamu" },
 	{ key: "mempelai", label: "Nama kedua mempelai" },
 ];
@@ -76,20 +76,56 @@ export interface TemplateContext {
 const VARIABLE_PATTERN = /\{([A-Za-z]+)\}/g;
 const KNOWN = new Set<string>(TEMPLATE_VARIABLES);
 
+/** Penanda sementara untuk variabel yang dirender kosong. */
+const EMPTY_MARK = "\u0000";
+
 function valuesFor(
 	guest: TemplateGuest,
 	context: TemplateContext,
 ): Record<TemplateVariable, string> {
+	const invited = guest.invited?.trim() ?? "";
+	const invitedEmpty = !invited || invited === "-" || invited === "—";
+
 	return {
 		nama: guest.name,
 		grup: guest.groupName?.trim() || "tamu",
 		alamat: guest.address?.trim() || "-",
-		diundang: guest.invited?.trim() || "-",
+		// Kosong = tag seolah dihapus; terisi = baris daftar berawalan "- ".
+		diundang: invitedEmpty ? "" : `- ${invited}`,
 		// Tanpa query string: `send-link` Wablas mengirim JSON mentah (bukan kartu)
 		// bila URL mengandung `?v=...`, jadi link blast harus bersih.
 		link: `${context.siteUrl ?? SITE_URL}/invitation/${guest.slug}`,
 		mempelai: context.coupleName?.trim() || DEFAULT_COUPLE_NAME,
 	};
+}
+
+/**
+ * Rapikan hasil render: variabel kosong tidak boleh meninggalkan spasi ganda,
+ * spasi sebelum tanda baca, atau baris kosong (setara tag yang dihapus).
+ */
+function tidyRendered(text: string): string {
+	const kept: string[] = [];
+
+	for (const line of text.split("\n")) {
+		if (line.includes(EMPTY_MARK)) {
+			const cleaned = line
+				.split(EMPTY_MARK)
+				.join("")
+				.replace(/[ \t]{2,}/g, " ")
+				.replace(/[ \t]+([,.;:!?])/g, "$1")
+				.trim();
+			if (!cleaned) continue;
+			kept.push(cleaned);
+			continue;
+		}
+
+		kept.push(line.replace(/[ \t]+$/, ""));
+	}
+
+	return kept
+		.join("\n")
+		.replace(/\n{3,}/g, "\n\n")
+		.trim();
 }
 
 export function unknownVariables(body: string): string[] {
@@ -132,9 +168,13 @@ export function renderTemplate(
 	context: TemplateContext = {},
 ): string {
 	const values = valuesFor(guest, context);
-	return body.replace(VARIABLE_PATTERN, (match, rawKey: string) => {
+	const rendered = body.replace(VARIABLE_PATTERN, (match, rawKey: string) => {
 		const key = rawKey.toLowerCase();
 		if (!KNOWN.has(key)) return match;
-		return values[key as TemplateVariable];
+		const value = values[key as TemplateVariable];
+		return value === "" ? EMPTY_MARK : value;
 	});
+
+	// Rapikan spasi dan baris yang ditinggalkan variabel kosong.
+	return tidyRendered(rendered);
 }

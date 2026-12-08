@@ -99,9 +99,12 @@ dengan `blast-templates` setelah dua modul pertama selesai.
   `{link}`, `{mempelai}`.
 - Render dilakukan **server-side** sebelum dikirim; tidak memakai spintax
   Wablas dan tidak bergantung pada phonebook Wablas.
-- Nilai kosong diganti string aman: `{grup}` → `tamu`, `{alamat}` → `-`,
-  `{diundang}` → `-`; `{link}` selalu URL absolut
-  `${SITE_URL}/invitation/{slug}`.
+- Nilai kosong: `{grup}` → `tamu`, `{alamat}` → `-`, `{diundang}` → kosong.
+- `{diundang}` yang terisi menjadi baris daftar berawalan `- ` (mis.
+  `- Sekalian`). Baris yang hanya berisi variabel kosong dihapus, spasi ganda
+  dan spasi sebelum tanda baca dirapikan, sehingga variabel kosong setara
+  dengan tag yang dihapus.
+- `{link}` selalu URL absolut `${SITE_URL}/invitation/{slug}`.
 - Pratinjau memakai tamu contoh yang bisa dipilih dari daftar tamu (default:
   tamu digital pertama) dan ditampilkan sebagai balon chat WhatsApp.
 - Format WhatsApp didukung sebagai teks biasa: `*tebal*`, `_miring_`,

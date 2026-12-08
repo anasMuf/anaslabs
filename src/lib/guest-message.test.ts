@@ -51,6 +51,6 @@ describe("renderGuestMessage", () => {
 				{ ...guest, groupName: null, address: null, invited: null },
 				{ ...bodies, anas: "{grup}|{alamat}|{diundang}" },
 			),
-		).toBe("tamu|-|-");
+		).toBe("tamu|-|");
 	});
 });
