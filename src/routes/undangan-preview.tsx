@@ -84,6 +84,7 @@ function PreviewPage() {
 						slug="preview"
 						guestName="Tamu Undangan"
 						caption="Contoh grup tamu"
+						invited="Sekalian"
 						view={view}
 					/>
 				</main>

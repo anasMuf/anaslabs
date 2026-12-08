@@ -31,6 +31,7 @@ function InvitationPage() {
 				slug={slug}
 				guestName={guest.name}
 				caption={guest.caption}
+				invited={guest.invited}
 				view={view}
 				sections={guest.sections}
 			/>

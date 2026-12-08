@@ -18,6 +18,8 @@ export interface InvitationGuestView {
 	name: string;
 	/** Group/address line under the name on the cover (already resolved). */
 	caption: string | null;
+	/** DIUNDANG value, normalised; the cover phrases it with editable labels. */
+	invited: string | null;
 	side: GuestSide | null;
 	/** Which sections this guest's invitation renders (resolved server-side). */
 	sections: InvitationSections;

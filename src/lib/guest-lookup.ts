@@ -1,5 +1,5 @@
 import { resolveGuest } from "#/data/invitation-guests";
-import { guestCoverCaption } from "./guest-caption";
+import { guestCoverCaption, normalizeInvited } from "./guest-caption";
 import type { GuestSide } from "./invitation-personalization";
 import {
 	ALL_INVITATION_SECTIONS,
@@ -18,6 +18,11 @@ export interface ResolvedGuest {
 	 * browser.
 	 */
 	caption: string | null;
+	/**
+	 * Normalised DIUNDANG value (empty/"-" became null). The cover decides how to
+	 * phrase it, including the shared "Sekalian" case, using editable labels.
+	 */
+	invited: string | null;
 	/**
 	 * Which side invited the guest. Derived from `source_sheet` (anas = groom,
 	 * mila = bride). This is safe to send to the browser; phone and group are not.
@@ -42,6 +47,7 @@ interface GuestLookupRow {
 	source_sheet: string | null;
 	group_name: string | null;
 	address: string | null;
+	invited: string | null;
 	invitation_preset?: string | null;
 	invitation_sections?: unknown;
 }
@@ -57,7 +63,7 @@ async function readGuestRow(key: string): Promise<GuestLookupRow | null> {
 	const full = await supabase
 		.from("guests")
 		.select(
-			"name, source_sheet, group_name, address, invitation_preset, invitation_sections",
+			"name, source_sheet, group_name, address, invited, invitation_preset, invitation_sections",
 		)
 		.eq("slug", key)
 		.maybeSingle();
@@ -68,7 +74,7 @@ async function readGuestRow(key: string): Promise<GuestLookupRow | null> {
 
 	const legacy = await supabase
 		.from("guests")
-		.select("name, source_sheet, group_name, address")
+		.select("name, source_sheet, group_name, address, invited")
 		.eq("slug", key)
 		.maybeSingle();
 
@@ -99,6 +105,7 @@ export async function findGuest(slug: string): Promise<ResolvedGuest | null> {
 			return {
 				name: data.name,
 				caption: guestCoverCaption(data.group_name, data.address),
+				invited: normalizeInvited(data.invited),
 				side: sideFromSource(data.source_sheet),
 				sections: resolveInvitationSections(
 					parseInvitationPreset(data.invitation_preset),
@@ -117,6 +124,7 @@ export async function findGuest(slug: string): Promise<ResolvedGuest | null> {
 		? {
 				name: fallback.name,
 				caption: null,
+				invited: null,
 				side: null,
 				sections: ALL_INVITATION_SECTIONS,
 			}

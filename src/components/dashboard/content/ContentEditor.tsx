@@ -212,6 +212,20 @@ export default function ContentEditor({ value, onChange }: ContentEditorProps) {
 						onChange={(guestLabel) => updateCover({ guestLabel })}
 					/>
 					<TextField
+						label="Label diundang"
+						value={value.cover.invitedLabel}
+						onChange={(invitedLabel) => updateCover({ invitedLabel })}
+						hint="Awalan untuk nama pengundang, mis. 'Diundang oleh'."
+					/>
+					<TextField
+						label="Teks untuk Sekalian"
+						value={value.cover.invitedSharedLabel}
+						onChange={(invitedSharedLabel) =>
+							updateCover({ invitedSharedLabel })
+						}
+						hint="Dipakai saat kolom DIUNDANG berisi 'Sekalian'."
+					/>
+					<TextField
 						label="Label gulir"
 						value={value.cover.scrollLabel}
 						onChange={(scrollLabel) => updateCover({ scrollLabel })}

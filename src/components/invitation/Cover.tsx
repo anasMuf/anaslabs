@@ -1,3 +1,4 @@
+import { guestInvitedLine } from "#/lib/guest-caption";
 import { useInvitationContent } from "./InvitationContentProvider";
 import InkLine from "./ui/InkLine";
 
@@ -5,6 +6,8 @@ interface CoverProps {
 	guestName: string;
 	/** Group, or address when the group is "Lainnya". */
 	caption: string | null;
+	/** DIUNDANG value; empty renders no line. */
+	invited?: string | null;
 	firstNames: string;
 	secondNames: string;
 	dateLabel: string;
@@ -20,12 +23,17 @@ interface CoverProps {
 export default function Cover({
 	guestName,
 	caption,
+	invited = null,
 	firstNames,
 	secondNames,
 	dateLabel,
 	scrollHref = "#mempelai",
 }: CoverProps) {
 	const { cover } = useInvitationContent();
+	const invitedLine = guestInvitedLine(invited, {
+		named: cover.invitedLabel,
+		shared: cover.invitedSharedLabel,
+	});
 
 	return (
 		<section className="invite-section snap-start relative flex h-dvh flex-col items-center overflow-y-auto no-scrollbar bg-inv-bg px-8 pt-[max(48px,10vh)] pb-[max(72px,12vh)] text-center text-inv-ink">
@@ -63,8 +71,13 @@ export default function Cover({
 				<div className="mt-[clamp(36px,7vh,60px)]">
 					<p className="font-body text-[12px]">{cover.guestLabel}</p>
 					<p className="mt-1 font-body text-[16px] font-bold">{guestName}</p>
-					{caption ? (
+					{invitedLine ? (
 						<p className="mt-1 font-body text-[11px] leading-[1.5] text-inv-muted">
+							{invitedLine}
+						</p>
+					) : null}
+					{caption ? (
+						<p className="mt-0.5 font-body text-[10.5px] leading-[1.5] text-inv-muted">
 							{caption}
 						</p>
 					) : null}

@@ -87,6 +87,8 @@ export const invitation = {
 		endDate: "2026-12-20",
 		ornament: "/invitation/cover-ornament.webp",
 		guestLabel: "Kepada,",
+		invitedLabel: "Diundang oleh",
+		invitedSharedLabel: "Sekalian",
 		scrollLabel: "Scroll Down",
 	},
 	sections: {

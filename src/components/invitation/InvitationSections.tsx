@@ -16,6 +16,8 @@ interface InvitationSectionsProps {
 	slug: string;
 	guestName: string;
 	caption: string | null;
+	/** DIUNDANG value; empty/— renders no line. */
+	invited?: string | null;
 	view: InvitationView;
 	/** Per-guest visibility; the cover is always rendered. */
 	sections?: SectionFlags;
@@ -29,6 +31,7 @@ export default function InvitationSections({
 	slug,
 	guestName,
 	caption,
+	invited = null,
 	view,
 	sections = ALL_INVITATION_SECTIONS,
 }: InvitationSectionsProps) {
@@ -37,6 +40,7 @@ export default function InvitationSections({
 			<Cover
 				guestName={guestName}
 				caption={caption}
+				invited={invited}
 				firstNames={view.firstNames}
 				secondNames={view.secondNames}
 				dateLabel={view.coverDateLabel}

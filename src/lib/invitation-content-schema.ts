@@ -185,6 +185,8 @@ export const invitationContentSchema = z
 			endDate: dateOnly,
 			ornament: assetPath,
 			guestLabel: text(80),
+			invitedLabel: text(80),
+			invitedSharedLabel: text(80),
 			scrollLabel: text(80),
 		}),
 		sections: z.object({
