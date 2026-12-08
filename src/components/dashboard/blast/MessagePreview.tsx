@@ -1,5 +1,6 @@
 import type { LinkPreviewInfo } from "#/lib/blast/link-preview";
 import { prepareLinkPreviewMessage } from "#/lib/blast/link-preview";
+import { parseWhatsappFormatting } from "#/lib/blast/whatsapp-format";
 
 /** Balon pesan bergaya WhatsApp + kartu preview tautan (OG). */
 export function MessagePreview({
@@ -16,6 +17,7 @@ export function MessagePreview({
 }) {
 	const prepared = prepareLinkPreviewMessage(message);
 	const url = prepared.url;
+	const tokens = parseWhatsappFormatting(prepared.text);
 
 	const linkCard =
 		url && linkPreview ? (
@@ -58,7 +60,29 @@ export function MessagePreview({
 			<div className="mt-2 rounded-2xl bg-[#dcf8c6] px-3 py-2.5 shadow-[0_10px_24px_-20px_rgba(52,54,46,0.6)]">
 				{linkPreviewFirst ? linkCard : null}
 				<p className="whitespace-pre-wrap break-words font-body text-[11.5px] leading-[1.65] text-[#1f2c22]">
-					{prepared.text}
+					{tokens.map((token) => {
+						if (token.format === "bold") {
+							return (
+								<strong key={token.start} className="font-semibold">
+									{token.text}
+								</strong>
+							);
+						}
+						if (token.format === "italic") {
+							return <em key={token.start}>{token.text}</em>;
+						}
+						if (token.format === "strike") {
+							return <s key={token.start}>{token.text}</s>;
+						}
+						if (token.format === "mono") {
+							return (
+								<code key={token.start} className="font-mono text-[11px]">
+									{token.text}
+								</code>
+							);
+						}
+						return <span key={token.start}>{token.text}</span>;
+					})}
 				</p>
 				{linkPreviewFirst ? null : linkCard}
 			</div>

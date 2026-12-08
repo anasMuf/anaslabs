@@ -104,6 +104,13 @@ dengan `blast-templates` setelah dua modul pertama selesai.
   `${SITE_URL}/invitation/{slug}`.
 - Pratinjau memakai tamu contoh yang bisa dipilih dari daftar tamu (default:
   tamu digital pertama) dan ditampilkan sebagai balon chat WhatsApp.
+- Format WhatsApp didukung sebagai teks biasa: `*tebal*`, `_miring_`,
+  `~coret~`, dan monospace (tiga backtick di kiri dan kanan teks). Wablas
+  tidak memproses penanda; WhatsApp penerima yang merendernya. Toolbar dipakai
+  untuk teks biasa, sedangkan tag variabel membuka pilihan formatnya sendiri
+  (klik `{nama}` → Biasa/Tebal/Miring/Coret/Mono). Pratinjau dashboard
+  merender format tersebut.
+- Penanda format ikut dihitung dalam batas 1024 karakter.
 - Pesan final divalidasi maksimum 1024 karakter (batas Wablas); lebih dari itu
   ditolak sebelum masuk antrian.
 - Template bisa "Reset ke default".
