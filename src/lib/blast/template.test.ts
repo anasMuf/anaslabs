@@ -86,6 +86,15 @@ describe("renderTemplate", () => {
 		).toBe("Halo Budi Santoso,\n\nSampai jumpa");
 	});
 
+	it("removes the formatting markers of an empty variable", () => {
+		expect(
+			renderTemplate("*{nama}* *{diundang}*", {
+				...guest,
+				invited: null,
+			}),
+		).toBe("*Budi Santoso*");
+	});
+
 	it("cleans spacing left by an empty variable", () => {
 		expect(
 			renderTemplate("Halo {nama} {diundang} ,", {

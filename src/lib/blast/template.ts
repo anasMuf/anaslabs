@@ -168,12 +168,43 @@ export function renderTemplate(
 	context: TemplateContext = {},
 ): string {
 	const values = valuesFor(guest, context);
-	const rendered = body.replace(VARIABLE_PATTERN, (match, rawKey: string) => {
-		const key = rawKey.toLowerCase();
-		if (!KNOWN.has(key)) return match;
+	let rendered = "";
+	let cursor = 0;
+
+	for (const match of body.matchAll(VARIABLE_PATTERN)) {
+		const index = match.index ?? 0;
+		const key = (match[1] ?? "").toLowerCase();
+		// Placeholder tak dikenal dibiarkan; salinan teks asli menyusul.
+		if (!KNOWN.has(key)) continue;
+
 		const value = values[key as TemplateVariable];
-		return value === "" ? EMPTY_MARK : value;
-	});
+		const matchEnd = index + match[0].length;
+
+		if (value !== "") {
+			rendered += body.slice(cursor, index) + value;
+			cursor = matchEnd;
+			continue;
+		}
+
+		// Variabel kosong: buang juga penanda format yang membungkusnya agar
+		// `*{nama}* *{diundang}*` tidak menyisakan `**`.
+		let removeStart = index;
+		let removeEnd = matchEnd;
+		const before = body.slice(Math.max(0, index - 3), index);
+		const after = body.slice(matchEnd, matchEnd + 3);
+		for (const marker of ["```", "*", "_", "~"]) {
+			if (before.endsWith(marker) && after.startsWith(marker)) {
+				removeStart = index - marker.length;
+				removeEnd = matchEnd + marker.length;
+				break;
+			}
+		}
+
+		rendered += body.slice(cursor, removeStart) + EMPTY_MARK;
+		cursor = removeEnd;
+	}
+
+	rendered += body.slice(cursor);
 
 	// Rapikan spasi dan baris yang ditinggalkan variabel kosong.
 	return tidyRendered(rendered);
