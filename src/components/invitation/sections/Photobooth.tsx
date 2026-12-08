@@ -7,7 +7,10 @@ import Ornament from "../ui/Ornament";
 import Reveal from "../ui/Reveal";
 import SectionHeading from "../ui/SectionHeading";
 
-/** Photobooth entry (Figma 384:428). Opens the standalone photobooth tab. */
+/**
+ * Photobooth entry (Figma 384:428). Opens the photo wall in a new tab; the wall's
+ * primary action then opens the camera.
+ */
 export default function Photobooth({ slug }: { slug: string }) {
 	const { sections } = useInvitationContent();
 	const preview = useInvitationPreview();

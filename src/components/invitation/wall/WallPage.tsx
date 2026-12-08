@@ -98,13 +98,29 @@ export default function WallPage({
 		setAdminToken(null);
 	};
 
+	// Wall biasanya dibuka di tab sendiri dari undangan. Menutup tab membuat
+	// undangan yang sudah terbuka kembali terlihat; bila tab tidak bisa ditutup
+	// (dibuka langsung), kembali ke undangan di tab yang sama.
+	const closeToInvitation = () => {
+		window.close();
+		window.setTimeout(() => {
+			if (!window.closed) {
+				void navigate({
+					to: "/invitation/$slug",
+					params: { slug },
+					replace: true,
+				});
+			}
+		}, 200);
+	};
+
 	return (
 		<main className="min-h-dvh bg-inv-bg font-body text-inv-ink">
 			<div className="mx-auto w-full max-w-3xl px-5 pb-16 pt-5">
 				<div className="flex items-center justify-between gap-3">
-					<Link
-						to="/invitation/$slug"
-						params={{ slug }}
+					<button
+						type="button"
+						onClick={closeToInvitation}
 						className="inline-flex min-h-[44px] items-center gap-1.5 -ml-1 rounded-full px-2 text-[12px] text-inv-muted transition-colors hover:text-inv-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-inv-accent"
 					>
 						<svg
@@ -122,7 +138,7 @@ export default function WallPage({
 							<path d="M15 6l-6 6 6 6" />
 						</svg>
 						{copy.back}
-					</Link>
+					</button>
 
 					<span className="text-[10px] uppercase tracking-[0.24em] text-inv-muted">
 						{copy.eyebrow}

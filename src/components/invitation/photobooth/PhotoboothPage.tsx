@@ -17,8 +17,9 @@ interface PhotoboothPageProps {
 /**
  * Standalone photobooth (`/invitation/:slug/photobooth`).
  *
- * Opened in its own tab from the invitation. Captures stay on the device: the
- * composed card is drawn in a canvas and offered as a download.
+ * Opened from the photo wall in the same tab; the back action returns to the
+ * wall. Captures stay on the device: the composed card is drawn in a canvas and
+ * offered as a download.
  */
 export default function PhotoboothPage({ slug }: PhotoboothPageProps) {
 	const { photobooth } = useInvitationContent();
@@ -44,16 +45,14 @@ export default function PhotoboothPage({ slug }: PhotoboothPageProps) {
 	const phaseRef = useRef(phase);
 	phaseRef.current = phase;
 
-	// Closing the tab keeps the invitation tab in front; when the tab was not
-	// opened by a script `window.close()` is a no-op, so fall back to navigating
-	// back to the invitation in the same tab.
-	const exit = useCallback(() => {
-		window.close();
-		window.setTimeout(() => {
-			if (!window.closed) {
-				void navigate({ to: "/invitation/$slug", params: { slug } });
-			}
-		}, 200);
+	// Photobooth dibuka dari halaman wall. Tombol kembali (dan tombol back
+	// perangkat) mengembalikan tamu ke wall, bukan menutup tab.
+	const goToWall = useCallback(() => {
+		void navigate({
+			to: "/invitation/$slug/wall",
+			params: { slug },
+			replace: true,
+		});
 	}, [navigate, slug]);
 
 	// Make the device back button behave like the on-screen back button. On the
@@ -68,17 +67,19 @@ export default function PhotoboothPage({ slug }: PhotoboothPageProps) {
 				return;
 			}
 			if (phaseRef.current === "message") {
-				// Back from the message step returns to the result card, not out of the tab.
+				// Back from the message step returns to the result card, not out of the page.
 				setPhase("preview");
 				window.history.pushState({ photobooth: true }, "");
 				return;
 			}
-			exit();
+			if (phaseRef.current === "capture") {
+				goToWall();
+			}
 		};
 
 		window.addEventListener("popstate", handlePopState);
 		return () => window.removeEventListener("popstate", handlePopState);
-	}, [exit]);
+	}, [goToWall]);
 
 	// Canvas text needs the fonts to be usable before the card is drawn,
 	// otherwise the downloaded JPEG falls back to a serif system font.
@@ -146,7 +147,7 @@ export default function PhotoboothPage({ slug }: PhotoboothPageProps) {
 			onGridChange={setGrid}
 			onTimerChange={setTimer}
 			onComplete={handleComplete}
-			onBack={exit}
+			onBack={goToWall}
 		/>
 	);
 }
