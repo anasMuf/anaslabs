@@ -35,6 +35,8 @@ export interface AudienceOptions {
 	enabledChannels?: Partial<Record<GuestSource, boolean>>;
 	/** Tamu yang sudah punya baris `queued`/`sending`. */
 	busyGuestIds?: ReadonlySet<string>;
+	/** Bila diisi, hanya tamu dengan ID ini yang dipertimbangkan. */
+	guestIds?: ReadonlySet<string>;
 }
 
 export interface AudiencePlan {
@@ -67,6 +69,10 @@ export function planAudience(
 	const enabled = options.enabledChannels ?? {};
 
 	for (const guest of guests) {
+		// Tamu di luar pilihan bukan audiens yang diminta, jadi tidak dihitung
+		// sebagai "dilewati" (yang dilewati adalah tamu terpilih yang tak layak).
+		if (options.guestIds && !options.guestIds.has(guest.id)) continue;
+
 		if (options.channelFilter) {
 			const channel = effectiveBlastChannel(guest);
 			if (channel !== options.channelFilter) continue;

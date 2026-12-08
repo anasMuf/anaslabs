@@ -9,14 +9,14 @@ import {
 
 describe("resolveGuest", () => {
 	it("returns the guest for an invited slug", () => {
-		expect(resolveGuest("anas-dan-keluarga")).toEqual({
-			name: "Anas & Keluarga",
+		expect(resolveGuest("tamu-undangan")).toEqual({
+			name: "Tamu Undangan",
 		});
 	});
 
 	it("normalises casing and surrounding whitespace", () => {
-		expect(resolveGuest("  MILA-DAN-KELUARGA ")).toEqual({
-			name: "Mila & Keluarga",
+		expect(resolveGuest("  ANAS-DAN-MILA ")).toEqual({
+			name: "Anas & Mila",
 		});
 	});
 

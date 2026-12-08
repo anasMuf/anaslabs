@@ -95,4 +95,48 @@ describe("planAudience", () => {
 		expect(plan.eligible[0]?.guest.id).toBe("m1");
 		expect(plan.skipped).toHaveLength(0);
 	});
+
+	it("only considers guests in the explicit selection", () => {
+		const plan = planAudience(
+			[guest({ id: "a" }), guest({ id: "b" }), guest({ id: "c" })],
+			{
+				guestIds: new Set(["a", "c"]),
+				enabledChannels: { anas: true, mila: true },
+			},
+		);
+
+		expect(plan.eligible.map((entry) => entry.guest.id)).toEqual(["a", "c"]);
+		// Guests outside the selection are not "skipped" - they were never
+		// requested, so the skipped counters stay honest.
+		expect(plan.skipped).toHaveLength(0);
+	});
+
+	it("still skips ineligible guests inside the selection", () => {
+		const plan = planAudience(
+			[
+				guest({ id: "ok" }),
+				guest({ id: "sent", sentAt: "2026-01-01T00:00:00Z" }),
+				guest({ id: "no-phone", phone: null }),
+			],
+			{
+				guestIds: new Set(["ok", "sent", "no-phone"]),
+				onlyUnsent: true,
+				enabledChannels: { anas: true, mila: true },
+			},
+		);
+
+		expect(plan.eligible.map((entry) => entry.guest.id)).toEqual(["ok"]);
+		expect(plan.skippedCounts["sudah-terkirim"]).toBe(1);
+		expect(plan.skippedCounts["tanpa-nomor"]).toBe(1);
+	});
+
+	it("yields an empty plan for an empty selection", () => {
+		const plan = planAudience([guest()], {
+			guestIds: new Set(),
+			enabledChannels: { anas: true, mila: true },
+		});
+
+		expect(plan.eligible).toHaveLength(0);
+		expect(plan.skipped).toHaveLength(0);
+	});
 });

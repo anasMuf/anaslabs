@@ -110,9 +110,10 @@ dengan `blast-templates` setelah dua modul pertama selesai.
 
 ### `blast-sending` — single & bulk
 
-- **Single**: kirim satu tamu langsung dari halaman tamu/tracking. Server
-  merender pesan, memanggil Wablas satu kali, lalu mencatat `wa_sends` dan
-  `guests.sent_at` bila diterima. Ada opsi **Pratinjau** yang tidak mengirim.
+- **Single**: UI tidak lagi punya tombol kirim langsung; satu tamu dikirim
+  lewat tab "Pilih tamu" (pilih satu) → antrikan → worker. Server tetap
+  menyediakan `sendSingleInvitation` dan dipakai untuk **Pratinjau** (`dryRun`)
+  pesan per tamu di halaman kirim.
 - **Bulk**: membuat `blast_batches` + baris `wa_sends` berstatus `queued`.
   Pengiriman dilakukan **worker** yang mengambil antrian secara atomik.
 - Kriteria tamu yang boleh masuk antrian:
@@ -120,6 +121,14 @@ dengan `blast-templates` setelah dua modul pertama selesai.
   efektif aktif, dan tidak ada `wa_sends` aktif (`queued`/`sending`) untuk tamu
   yang sama.
 - Bulk memiliki opsi "hanya yang belum terkirim" (`sent_at is null`).
+- **Pilih tamu**: bulk juga bisa dibuat dari pilihan manual. Tab "Pilih tamu"
+  memfilter daftar tamu (sumber, grup, alamat, pencarian), mendukung centang
+  per tamu dan "pilih semua hasil filter" (maks `BLAST_SELECTION_MAX` = 2000
+  ID), lalu mengantrikan hanya tamu terpilih. Kelayakan tetap disaring oleh
+  `planAudience`; tamu yang tidak layak dihitung sebagai "dilewati" beserta
+  alasannya (bukan dikirim paksa).
+- `blast_batches.mode` (`massal` / `pilihan`) membedakan asal batch di riwayat.
+  Batch pilihan memakai `source = 'all'` karena pilihan bisa lintas kanal.
 - Bulk wajib melewati langkah konfirmasi yang menampilkan jumlah penerima per
   kanal + perkiraan kuota; tombol kirim tidak aktif bila 0 penerima.
 - Worker: `POST /api/blast/worker`, diamankan header
@@ -165,7 +174,8 @@ dengan `blast-templates` setelah dua modul pertama selesai.
   dan `/api/health` (boolean presence saja).
 - `docker-compose.yml` mendapat service `worker` (image ringan, loop tiap 30
   detik memanggil endpoint worker dengan token).
-- Migrasi baru: `supabase/migrations/0009_blast.sql`.
+- Migrasi baru: `supabase/migrations/0009_blast.sql`, `0010_guest_invitation.sql`,
+  `0011_blast_batch_mode.sql`.
 
 ---
 
@@ -453,7 +463,8 @@ jumlah migrasi tetap kecil.
 - [x] T11 antrian + kirim single
 - [x] T12 worker per kanal + compose sidecar
 - [x] T13 halaman kirim + tracking + navigasi
-- [ ] T14 verifikasi device nyata (menunggu setup Wablas)
+- [x] T14 pemilihan tamu: multi-pilih, filter grup/alamat, mode batch
+- [ ] T15 verifikasi device nyata (menunggu setup Wablas)
 
 Gate terakhir: `biome check`, `tsc --noEmit`, 183 test, `build`, SSR smoke
 (dashboard 200, worker 401/200). Migrasi dan uji kirim nyata belum dijalankan

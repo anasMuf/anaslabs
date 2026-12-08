@@ -38,9 +38,16 @@ export type BlastSendStatus =
 
 export type BlastBatchStatus = "queued" | "running" | "completed" | "canceled";
 
+/** Batch dibuat dari seluruh audiens atau dari tamu yang dipilih manual. */
+export type BlastBatchMode = "massal" | "pilihan";
+
+/** Batas jumlah tamu yang boleh dipilih manual dalam satu batch. */
+export const BLAST_SELECTION_MAX = 2000;
+
 export interface BlastBatchView {
 	id: string;
 	source: GuestSource | "all";
+	mode: BlastBatchMode;
 	status: BlastBatchStatus;
 	total: number;
 	sent: number;

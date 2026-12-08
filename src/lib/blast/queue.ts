@@ -5,6 +5,7 @@ import type { GuestSource } from "../guest-import";
 import { getSupabaseAdmin } from "../supabase-admin";
 import { loadAudienceSnapshot } from "./audience-server";
 import { planAudience } from "./eligibility";
+import { normalizeGuestIds } from "./selection";
 import { renderTemplate, TEMPLATE_MAX_LENGTH } from "./template";
 import { loadTemplateMap } from "./template-server";
 import type {
@@ -57,14 +58,32 @@ const audienceInput = (
 		| {
 				onlyUnsent?: boolean;
 				source?: string;
+				guestIds?: unknown;
 		  }
 		| undefined,
 ) => ({
 	onlyUnsent: Boolean(data?.onlyUnsent),
 	source: parseSourceFilter(data?.source),
+	guestIds: normalizeGuestIds(data?.guestIds),
 });
 
-export const getBlastAudience = createServerFn({ method: "GET" })
+/** `undefined` berarti "seluruh audiens"; array kosong berarti tidak ada pilihan. */
+function selectionSet(ids: string[]): ReadonlySet<string> | undefined {
+	return ids.length ? new Set(ids) : undefined;
+}
+
+const BATCH_COLUMNS =
+	"id, source, mode, status, total, sent, failed, created_at, finished_at";
+/** Select sebelum migrasi 0011: kolom `mode` belum ada. */
+const BATCH_COLUMNS_LEGACY =
+	"id, source, status, total, sent, failed, created_at, finished_at";
+
+/** Kolom belum ada: `42703` (undefined_column) atau `PGRST204` (schema cache). */
+function isUnknownColumn(error: { code?: string } | null): boolean {
+	return error?.code === "42703" || error?.code === "PGRST204";
+}
+
+export const getBlastAudience = createServerFn({ method: "POST" })
 	.inputValidator(audienceInput)
 	.handler(async ({ data }): Promise<BlastAudiencePreview> => {
 		await requireDashboardUser();
@@ -75,6 +94,7 @@ export const getBlastAudience = createServerFn({ method: "GET" })
 			channelFilter: data.source,
 			enabledChannels: snapshot.enabledChannels,
 			busyGuestIds: snapshot.busyGuestIds,
+			guestIds: selectionSet(data.guestIds),
 		});
 
 		return {
@@ -102,11 +122,14 @@ export const queueBlast = createServerFn({ method: "POST" })
 			channelFilter: data.source,
 			enabledChannels: snapshot.enabledChannels,
 			busyGuestIds: snapshot.busyGuestIds,
+			guestIds: selectionSet(data.guestIds),
 		});
 		if (!plan.eligible.length) {
 			return {
 				ok: false,
-				error: "Tidak ada tamu yang bisa dikirimi dengan filter ini.",
+				error: data.guestIds.length
+					? "Tidak ada tamu terpilih yang bisa dikirimi (cek nomor, status, dan arsip)."
+					: "Tidak ada tamu yang bisa dikirimi dengan filter ini.",
 			};
 		}
 
@@ -129,17 +152,35 @@ export const queueBlast = createServerFn({ method: "POST" })
 		}
 
 		const supabase = getSupabaseAdmin();
-		const { data: batch, error: batchError } = await supabase
+		const selection = selectionSet(data.guestIds);
+		const batchPayload = {
+			source: selection ? ("all" as const) : (data.source ?? "all"),
+			status: "queued" as const,
+			total: prepared.length,
+			created_by: user.email,
+			created_at: new Date().toISOString(),
+			mode: selection ? ("pilihan" as const) : ("massal" as const),
+		};
+
+		let batchResult = await supabase
 			.from("blast_batches")
-			.insert({
-				source: data.source ?? "all",
-				status: "queued",
-				total: prepared.length,
-				created_by: user.email,
-				created_at: new Date().toISOString(),
-			})
+			.insert(batchPayload)
 			.select("id")
 			.single();
+
+		// Migrasi 0011 belum dijalankan: ulangi tanpa kolom `mode` supaya
+		// pengiriman tetap bisa dilakukan sebelum migrasi diterapkan.
+		if (isUnknownColumn(batchResult.error)) {
+			const legacyPayload: Record<string, unknown> = { ...batchPayload };
+			delete legacyPayload.mode;
+			batchResult = await supabase
+				.from("blast_batches")
+				.insert(legacyPayload)
+				.select("id")
+				.single();
+		}
+
+		const { data: batch, error: batchError } = batchResult;
 
 		if (batchError) {
 			return {
@@ -193,14 +234,7 @@ export const getBlastStatus = createServerFn({ method: "GET" }).handler(
 		await requireDashboardUser();
 		const supabase = getSupabaseAdmin();
 
-		const [batchResult, queued, sending] = await Promise.all([
-			supabase
-				.from("blast_batches")
-				.select(
-					"id, source, status, total, sent, failed, created_at, finished_at",
-				)
-				.order("created_at", { ascending: false })
-				.limit(10),
+		const [queued, sending] = await Promise.all([
 			supabase
 				.from("wa_sends")
 				.select("id", { count: "exact", head: true })
@@ -210,6 +244,18 @@ export const getBlastStatus = createServerFn({ method: "GET" }).handler(
 				.select("id", { count: "exact", head: true })
 				.eq("status", "sending"),
 		]);
+
+		const loadBatches = (columns: string) =>
+			supabase
+				.from("blast_batches")
+				.select(columns)
+				.order("created_at", { ascending: false })
+				.limit(10);
+
+		let batchResult = await loadBatches(BATCH_COLUMNS);
+		if (isUnknownColumn(batchResult.error)) {
+			batchResult = await loadBatches(BATCH_COLUMNS_LEGACY);
+		}
 
 		if (batchResult.error) {
 			return {
@@ -223,9 +269,10 @@ export const getBlastStatus = createServerFn({ method: "GET" }).handler(
 		}
 
 		const batches = (
-			(batchResult.data ?? []) as Array<{
+			(batchResult.data ?? []) as unknown as Array<{
 				id: string;
 				source: string;
+				mode?: string | null;
 				status: string;
 				total: number;
 				sent: number;
@@ -237,6 +284,7 @@ export const getBlastStatus = createServerFn({ method: "GET" }).handler(
 			id: row.id,
 			source:
 				row.source === "anas" || row.source === "mila" ? row.source : "all",
+			mode: row.mode === "pilihan" ? "pilihan" : "massal",
 			status:
 				row.status === "running" ||
 				row.status === "completed" ||

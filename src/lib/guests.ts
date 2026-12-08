@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { parseBlastChannel } from "./blast/attribution";
+import { BLAST_SELECTION_MAX } from "./blast/types";
 import { readDashboardUser } from "./dashboard-session-server";
 import {
 	type ExistingGuest,
@@ -56,6 +57,8 @@ const PARSE_ERRORS: Record<Exclude<GuestParseIssue, "too-many">, string> = {
 };
 
 const WRITE_CHUNK = 200;
+/** Ukuran satu batch pembacaan ID; PostgREST membatasi baris per request. */
+const ID_PAGE = 500;
 
 export interface DashboardGuest {
 	id: string;
@@ -272,113 +275,147 @@ function searchTerm(query: string): string {
 		.slice(0, 60);
 }
 
+/** Hasil tombol "pilih semua hasil filter": ID + nama, dibatasi batas pilihan. */
+export interface GuestSelectionPage {
+	guests: Array<{ id: string; name: string }>;
+	total: number;
+}
+
+/** Normalisasi filter daftar tamu; dipakai daftar halaman dan daftar ID. */
+function guestListInput(
+	data:
+		| {
+				offset?: number;
+				limit?: number;
+				query?: string;
+				source?: string;
+				group?: string;
+				address?: string;
+				delivery?: string;
+				sent?: string;
+				opened?: string;
+				phone?: string;
+		  }
+		| undefined,
+) {
+	return {
+		offset: Math.max(0, Math.floor(Number(data?.offset) || 0)),
+		limit: Math.min(
+			GUEST_PAGE_MAX,
+			Math.max(1, Math.floor(Number(data?.limit) || GUEST_PAGE_SIZE)),
+		),
+		query: String(data?.query ?? "")
+			.slice(0, 80)
+			.trim(),
+		source:
+			data?.source === "mila" || data?.source === "anas" ? data.source : "",
+		group: String(data?.group ?? "").slice(0, 60),
+		address: String(data?.address ?? "").slice(0, 120),
+		delivery:
+			data?.delivery === "digital" || data?.delivery === "fisik"
+				? data.delivery
+				: "",
+		sent: data?.sent === "sent" || data?.sent === "unsent" ? data.sent : "",
+		opened:
+			data?.opened === "opened" || data?.opened === "unopened"
+				? data.opened
+				: "",
+		phone:
+			data?.phone === "filled" || data?.phone === "empty" ? data.phone : "",
+	};
+}
+
+type GuestListInput = ReturnType<typeof guestListInput>;
+
+/**
+ * Satu query tamu aktif dengan filter yang sama untuk daftar halaman maupun
+ * daftar ID pemilihan, sehingga keduanya tidak pernah berbeda audiens.
+ */
+function runGuestPage(
+	data: GuestListInput,
+	columns: string,
+	options: { byName: boolean; limit: number },
+) {
+	const supabase = getSupabaseAdmin();
+	const term = searchTerm(data.query);
+	const pattern = `%${term}%`;
+
+	let request = supabase
+		.from("guests")
+		.select(columns, { count: "exact" })
+		.is("archived_at", null);
+
+	if (data.source) request = request.eq("source_sheet", data.source);
+	if (data.group) request = request.eq("group_name", data.group);
+	if (data.address) request = request.eq("address", data.address);
+	if (data.delivery) request = request.eq("delivery", data.delivery);
+
+	if (data.sent === "sent") request = request.not("sent_at", "is", null);
+	if (data.sent === "unsent") request = request.is("sent_at", null);
+
+	// Phone is stored as normalised digits or NULL (never an empty string).
+	if (data.phone === "filled") request = request.not("phone", "is", null);
+	if (data.phone === "empty") request = request.is("phone", null);
+
+	// "Dibuka" hanya ada untuk tamu digital; undangan fisik tidak punya
+	// link untuk dibuka, jadi dikecualikan (bukan dihitung "belum buka").
+	if (data.opened) {
+		request = request.eq("delivery", "digital");
+		request =
+			data.opened === "opened"
+				? request.not("invitation_opened_at", "is", null)
+				: request.is("invitation_opened_at", null);
+	}
+
+	if (term) {
+		request = request.or(
+			[
+				`name.ilike.${pattern}`,
+				`group_name.ilike.${pattern}`,
+				`address.ilike.${pattern}`,
+				`invited.ilike.${pattern}`,
+				`slug.ilike.${pattern}`,
+				`phone.ilike.${pattern}`,
+			].join(","),
+		);
+	}
+
+	// `id` keeps pagination stable when two guests share a sorted name.
+	const ordered = options.byName
+		? request
+				.order("source_sheet", { ascending: true })
+				.order("name_key", { ascending: true })
+		: request.order("source_sheet", { ascending: true });
+
+	const limit = Math.max(1, options.limit);
+	return ordered
+		.order("id", { ascending: true })
+		.range(data.offset, data.offset + limit - 1);
+}
+
 /** One page of the guest table, active rows only, ordered by sheet then name. */
 export const listGuestsPage = createServerFn({ method: "GET" })
-	.inputValidator(
-		(data: {
-			offset?: number;
-			limit?: number;
-			query?: string;
-			source?: string;
-			group?: string;
-			address?: string;
-			delivery?: string;
-			sent?: string;
-			opened?: string;
-			phone?: string;
-		}) => ({
-			offset: Math.max(0, Math.floor(Number(data?.offset) || 0)),
-			limit: Math.min(
-				GUEST_PAGE_MAX,
-				Math.max(1, Math.floor(Number(data?.limit) || GUEST_PAGE_SIZE)),
-			),
-			query: String(data?.query ?? "")
-				.slice(0, 80)
-				.trim(),
-			source:
-				data?.source === "mila" || data?.source === "anas" ? data.source : "",
-			group: String(data?.group ?? "").slice(0, 60),
-			address: String(data?.address ?? "").slice(0, 120),
-			delivery:
-				data?.delivery === "digital" || data?.delivery === "fisik"
-					? data.delivery
-					: "",
-			sent: data?.sent === "sent" || data?.sent === "unsent" ? data.sent : "",
-			opened:
-				data?.opened === "opened" || data?.opened === "unopened"
-					? data.opened
-					: "",
-			phone:
-				data?.phone === "filled" || data?.phone === "empty" ? data.phone : "",
-		}),
-	)
+	.inputValidator(guestListInput)
 	.handler(async ({ data }): Promise<GuestPage> => {
 		await requireDashboardUser();
 
-		const term = searchTerm(data.query);
-		const pattern = `%${term}%`;
-
-		const supabase = getSupabaseAdmin();
-
-		const runPage = (columns: string) => {
-			let request = supabase
-				.from("guests")
-				.select(columns, { count: "exact" })
-				.is("archived_at", null);
-
-			if (data.source) request = request.eq("source_sheet", data.source);
-			if (data.group) request = request.eq("group_name", data.group);
-			if (data.address) request = request.eq("address", data.address);
-			if (data.delivery) request = request.eq("delivery", data.delivery);
-
-			if (data.sent === "sent") request = request.not("sent_at", "is", null);
-			if (data.sent === "unsent") request = request.is("sent_at", null);
-
-			// Phone is stored as normalised digits or NULL (never an empty string).
-			if (data.phone === "filled") request = request.not("phone", "is", null);
-			if (data.phone === "empty") request = request.is("phone", null);
-
-			// "Dibuka" hanya ada untuk tamu digital; undangan fisik tidak punya
-			// link untuk dibuka, jadi dikecualikan (bukan dihitung "belum buka").
-			if (data.opened) {
-				request = request.eq("delivery", "digital");
-				request =
-					data.opened === "opened"
-						? request.not("invitation_opened_at", "is", null)
-						: request.is("invitation_opened_at", null);
-			}
-
-			if (term) {
-				request = request.or(
-					[
-						`name.ilike.${pattern}`,
-						`group_name.ilike.${pattern}`,
-						`address.ilike.${pattern}`,
-						`invited.ilike.${pattern}`,
-						`slug.ilike.${pattern}`,
-						`phone.ilike.${pattern}`,
-					].join(","),
-				);
-			}
-
-			return (
-				request
-					// `id` keeps pagination stable when two guests share a sorted name.
-					.order("source_sheet", { ascending: true })
-					.order("name_key", { ascending: true })
-					.order("id", { ascending: true })
-					.range(data.offset, data.offset + data.limit - 1)
-			);
-		};
-
-		let result = await runPage(GUEST_COLUMNS);
+		let result = await runGuestPage(data, GUEST_COLUMNS, {
+			byName: true,
+			limit: data.limit,
+		});
 		// 42703 = kolom belum ada. Coba tanpa detail undangan (0010), lalu tanpa
 		// blast_channel (0009), supaya daftar tamu tetap jalan sebelum migrasi.
 		if (result.error?.code === "42703") {
-			result = await runPage(GUEST_COLUMNS_WITHOUT_INVITATION);
+			result = await runGuestPage(data, GUEST_COLUMNS_WITHOUT_INVITATION, {
+				byName: true,
+				limit: data.limit,
+			});
 		}
 		if (result.error?.code === "42703") {
-			result = await runPage(GUEST_COLUMNS_LEGACY);
+			result = await runGuestPage(data, GUEST_COLUMNS_LEGACY, {
+				byName: true,
+				limit: data.limit,
+			});
 		}
 
 		const { data: rows, count, error } = result;
@@ -391,6 +428,44 @@ export const listGuestsPage = createServerFn({ method: "GET" })
 			rows: ((rows ?? []) as unknown as GuestRow[]).map(toDashboardGuest),
 			total: count ?? 0,
 		};
+	});
+
+/**
+ * Semua ID tamu yang cocok dengan filter, untuk tombol "pilih semua hasil
+ * filter". Dibaca bertahap karena PostgREST membatasi jumlah baris per request.
+ */
+export const listGuestIds = createServerFn({ method: "GET" })
+	.inputValidator(guestListInput)
+	.handler(async ({ data }): Promise<GuestSelectionPage> => {
+		await requireDashboardUser();
+
+		const guests: Array<{ id: string; name: string }> = [];
+		let total = 0;
+
+		for (let offset = 0; offset < BLAST_SELECTION_MAX; offset += ID_PAGE) {
+			const limit = Math.min(ID_PAGE, BLAST_SELECTION_MAX - offset);
+			const result = await runGuestPage(
+				{ ...data, offset, limit },
+				"id, name",
+				{ byName: false, limit },
+			);
+
+			if (result.error) {
+				throw new Error(
+					needsMigration(result.error) ? MIGRATION_HINT : result.error.message,
+				);
+			}
+
+			total = result.count ?? guests.length;
+			const rows = (result.data ?? []) as unknown as Array<{
+				id: string;
+				name: string;
+			}>;
+			guests.push(...rows.map((row) => ({ id: row.id, name: row.name })));
+			if (rows.length < limit) break;
+		}
+
+		return { guests: guests.slice(0, BLAST_SELECTION_MAX), total };
 	});
 
 /** Distinct groups and addresses per sheet, for the dependent filter dropdowns. */
