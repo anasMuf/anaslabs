@@ -81,11 +81,15 @@ export function getRouter() {
 
 		scrollRestoration: true,
 		defaultPreload: "intent",
-		defaultPreloadStaleTime: 0,
+		// Simpan data hasil preload agar hover di link nav/tab benar-benar dipakai
+		// saat klik. Nilai 0 membuat data preload langsung basi sehingga setiap
+		// navigasi selalu refetch (preload sia-sia, kadang dobel request).
+		defaultPreloadStaleTime: 30_000,
 		defaultPendingComponent: RoutePending,
-		// Short delay avoids a flash on instant loads; once shown, keep it briefly.
-		defaultPendingMs: 150,
-		defaultPendingMinMs: 400,
+		// Tampilkan animasi loading begitu navigasi dimulai, lalu tahan sebentar
+		// agar tidak sekadar berkedip.
+		defaultPendingMs: 0,
+		defaultPendingMinMs: 200,
 		defaultNotFoundComponent: DefaultNotFound,
 		defaultErrorComponent: DefaultError,
 	});
