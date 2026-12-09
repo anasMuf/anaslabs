@@ -223,7 +223,7 @@ export default function ContentEditor({ value, onChange }: ContentEditorProps) {
 						onChange={(invitedSharedLabel) =>
 							updateCover({ invitedSharedLabel })
 						}
-						hint="Dipakai saat kolom DIUNDANG berisi 'Sekalian'."
+						hint="Dipakai saat kolom DIUNDANG berisi 'Sekalian' atau 'Sekeluarga'."
 					/>
 					<TextField
 						label="Label gulir"

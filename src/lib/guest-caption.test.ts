@@ -55,9 +55,15 @@ describe("guestInvitedLine", () => {
 		expect(guestInvitedLine("-", labels)).toBeNull();
 	});
 
-	it("uses the shared phrase for Sekalian", () => {
+	it("uses the shared phrase for Sekalian and Sekeluarga", () => {
 		expect(guestInvitedLine("Sekalian", labels)).toBe("Berlaku untuk sekalian");
 		expect(guestInvitedLine("sekalian.", labels)).toBe(
+			"Berlaku untuk sekalian",
+		);
+		expect(guestInvitedLine("Sekeluarga", labels)).toBe(
+			"Berlaku untuk sekalian",
+		);
+		expect(guestInvitedLine("sekeluarga!", labels)).toBe(
 			"Berlaku untuk sekalian",
 		);
 	});

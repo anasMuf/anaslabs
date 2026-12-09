@@ -10,12 +10,13 @@
  * raw group/address columns.
  */
 const OTHERS = /lainnya/i;
-const SEKALIAN = /^sekalian[\s.!]*$/i;
+/** DIUNDANG values that mean "the whole household", not an inviter's name. */
+const SHARED_INVITE = /^(sekalian|sekeluarga)[\s.!]*$/i;
 
 export interface GuestInvitedLabels {
 	/** Prefix for a named inviter, e.g. "Diundang oleh". */
 	named: string;
-	/** Phrase used when the sheet says "Sekalian". */
+	/** Phrase used when the sheet says "Sekalian" or "Sekeluarga". */
 	shared: string;
 }
 
@@ -31,9 +32,10 @@ export function normalizeInvited(
 /**
  * Cover line for the guest's DIUNDANG value.
  *
- * Empty cells render nothing. "Sekalian" means the invitation applies to the
- * whole household, so it uses the shared phrase instead of reading
- * "Diundang oleh Sekalian". Any other value is treated as the inviter's name.
+ * Empty cells render nothing. "Sekalian"/"Sekeluarga" mean the invitation
+ * applies to the whole household, so they use the shared phrase instead of
+ * reading "Diundang oleh Sekalian". Any other value is treated as the inviter's
+ * name.
  */
 export function guestInvitedLine(
 	invited: string | null | undefined,
@@ -42,7 +44,7 @@ export function guestInvitedLine(
 	const value = normalizeInvited(invited);
 	if (!value) return null;
 
-	if (SEKALIAN.test(value)) {
+	if (SHARED_INVITE.test(value)) {
 		const shared = labels.shared.replace(/\s+/g, " ").trim();
 		return shared || null;
 	}

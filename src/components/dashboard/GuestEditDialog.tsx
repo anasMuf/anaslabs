@@ -293,7 +293,10 @@ export default function GuestEditDialog({
 										value={form.invited}
 										allowCustom
 										placeholder="mis. Sekalian"
-										options={[{ value: "Sekalian", label: "Sekalian" }]}
+										options={[
+											{ value: "Sekalian", label: "Sekalian" },
+											{ value: "Sekeluarga", label: "Sekeluarga" },
+										]}
 										onChange={(value) => update("invited", value)}
 									/>
 								</div>
