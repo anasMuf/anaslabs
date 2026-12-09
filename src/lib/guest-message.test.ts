@@ -26,6 +26,12 @@ describe("guestMessageChannel", () => {
 			"mila",
 		);
 	});
+
+	it("has no channel for a neutral guest without a sender", () => {
+		expect(
+			guestMessageChannel({ ...guest, source: "netral", blastChannel: null }),
+		).toBeNull();
+	});
 });
 
 describe("renderGuestMessage", () => {
@@ -52,5 +58,23 @@ describe("renderGuestMessage", () => {
 				{ ...bodies, anas: "{grup}|{alamat}|{diundang}" },
 			),
 		).toBe("tamu|-|");
+	});
+
+	it("returns null for a neutral guest without a sender", () => {
+		expect(
+			renderGuestMessage(
+				{ ...guest, source: "netral", blastChannel: null },
+				bodies,
+			),
+		).toBeNull();
+	});
+
+	it("renders with the override chosen for a neutral guest", () => {
+		expect(
+			renderGuestMessage(
+				{ ...guest, source: "netral", blastChannel: "mila" },
+				bodies,
+			),
+		).toBe("Halo Budi Santoso (Unhasy)");
 	});
 });

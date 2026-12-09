@@ -94,6 +94,14 @@ export const sendSingleInvitation = createServerFn({ method: "POST" })
 			blastChannel: guest.blast_channel,
 		});
 
+		if (!channel) {
+			return {
+				ok: false,
+				error:
+					"Tamu netral belum punya nomor pengirim. Pilih nomor pengirim dulu di detail tamu.",
+			};
+		}
+
 		const body = await readTemplateBody(channel);
 		const message = renderTemplate(body, {
 			name: guest.name,

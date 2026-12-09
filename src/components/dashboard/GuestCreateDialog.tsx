@@ -3,18 +3,18 @@ import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
 import { useToast } from "#/components/invitation/ui/Toast";
 import {
 	digitsOnly,
-	GUEST_SOURCE_LABELS,
-	GUEST_SOURCES,
-	type GuestSource,
+	GUEST_SHEET_LABELS,
+	GUEST_SHEETS,
+	type GuestSheet,
 	slugifyGuestName,
 } from "#/lib/guest-import";
 import { createGuest, type DashboardGuest } from "#/lib/guests";
 
 interface GuestCreateDialogProps {
 	/** Pre-selects the sheet currently filtered/opened in the list. */
-	defaultSource: GuestSource;
+	defaultSource: GuestSheet;
 	/** Group suggestions per sheet, from the guest filter options. */
-	groupsBySource: Record<GuestSource, string[]>;
+	groupsBySource: Record<GuestSheet, string[]>;
 	onClose: () => void;
 	onCreated: (guest: DashboardGuest) => void;
 }
@@ -90,7 +90,7 @@ export default function GuestCreateDialog({
 			}
 			toast({
 				tone: "success",
-				message: `${result.guest.name} ditambahkan ke sheet ${GUEST_SOURCE_LABELS[result.guest.source]}.`,
+				message: `${result.guest.name} ditambahkan ke sheet ${GUEST_SHEET_LABELS[result.guest.source]}.`,
 			});
 			onCreated(result.guest);
 			onClose();
@@ -148,13 +148,11 @@ export default function GuestCreateDialog({
 								ariaLabel="Sheet tamu"
 								className="mt-1"
 								value={form.source}
-								options={GUEST_SOURCES.map((option) => ({
+								options={GUEST_SHEETS.map((option) => ({
 									value: option,
-									label: GUEST_SOURCE_LABELS[option],
+									label: GUEST_SHEET_LABELS[option],
 								}))}
-								onChange={(value) =>
-									update("source", value === "mila" ? "mila" : "anas")
-								}
+								onChange={(value) => update("source", value as GuestSheet)}
 							/>
 						</div>
 
@@ -277,7 +275,7 @@ export default function GuestCreateDialog({
 									options={[
 										{
 											value: "",
-											label: `Ikut sheet (${GUEST_SOURCE_LABELS[form.source]})`,
+											label: `Ikut sheet (${GUEST_SHEET_LABELS[form.source]})`,
 										},
 										{ value: "anas", label: "Anas" },
 										{ value: "mila", label: "Mila" },

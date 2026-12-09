@@ -8,13 +8,22 @@
  */
 
 export type GuestSource = "anas" | "mila";
+/** Sheet asal tamu; `netral` berarti tidak terikat sheet mana pun. */
+export type GuestSheet = GuestSource | "netral";
 export type GuestDelivery = "digital" | "fisik";
 
 export const GUEST_SOURCES: readonly GuestSource[] = ["anas", "mila"];
+export const GUEST_SHEETS: readonly GuestSheet[] = ["anas", "mila", "netral"];
 
 export const GUEST_SOURCE_LABELS: Record<GuestSource, string> = {
 	anas: "Anas",
 	mila: "Mila",
+};
+
+export const GUEST_SHEET_LABELS: Record<GuestSheet, string> = {
+	anas: "Anas",
+	mila: "Mila",
+	netral: "Netral",
 };
 
 export const GUEST_NAME_MAX = 80;
@@ -355,7 +364,7 @@ export interface ExistingGuest {
 	slug: string;
 	name: string;
 	nameKey: string;
-	source: GuestSource;
+	source: GuestSheet;
 	groupName: string | null;
 	address: string | null;
 	invited: string | null;
@@ -386,7 +395,7 @@ export interface GuestChange {
 	 * `slug`/`source_sheet` must be present even though they never change.
 	 */
 	slug: string;
-	source: GuestSource;
+	source: GuestSheet;
 	name: string;
 	nameKey: string;
 	groupName: string | null;

@@ -39,6 +39,25 @@ describe("planAudience", () => {
 		expect(plan.counts).toEqual({ anas: 0, mila: 1 });
 	});
 
+	it("skips a neutral guest that has not chosen a sender", () => {
+		const plan = planAudience([guest({ source: "netral" })], {
+			enabledChannels: { anas: true, mila: true },
+		});
+
+		expect(plan.eligible).toHaveLength(0);
+		expect(plan.skippedCounts["tanpa-kanal"]).toBe(1);
+	});
+
+	it("accepts a neutral guest once a sender override is chosen", () => {
+		const plan = planAudience(
+			[guest({ source: "netral", blastChannel: "anas" })],
+			{ enabledChannels: { anas: true, mila: true } },
+		);
+
+		expect(plan.eligible).toHaveLength(1);
+		expect(plan.counts).toEqual({ anas: 1, mila: 0 });
+	});
+
 	it("skips archived, physical, and phoneless guests", () => {
 		const plan = planAudience(
 			[

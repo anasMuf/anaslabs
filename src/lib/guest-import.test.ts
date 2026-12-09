@@ -366,10 +366,17 @@ describe("planGuestImport", () => {
 			nameKey: "abdullah",
 			source: "mila",
 		});
+		const neutral = existingGuest({
+			id: "guest-10",
+			slug: "tamu-netral",
+			name: "Tamu Netral",
+			nameKey: "tamu netral",
+			source: "netral",
+		});
 
 		const plan = planGuestImport(
 			[row()],
-			[existingGuest({}), otherSheet],
+			[existingGuest({}), otherSheet, neutral],
 			"anas",
 			NOW,
 		);

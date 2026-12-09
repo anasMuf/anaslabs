@@ -4,6 +4,7 @@ import { MessagePreview } from "#/components/dashboard/blast/MessagePreview";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
 import Switch from "#/components/dashboard/Switch";
 import { useToast } from "#/components/invitation/ui/Toast";
+import { effectiveBlastChannel } from "#/lib/blast/attribution";
 import { buildLinkPreview, resolveLinkVersion } from "#/lib/blast/link-preview";
 import { getInvitationMeta } from "#/lib/blast/og";
 import {
@@ -18,7 +19,11 @@ import {
 	type BlastStatusView,
 } from "#/lib/blast/types";
 import { processBlastQueueNow } from "#/lib/blast/worker-fn";
-import { GUEST_SOURCE_LABELS, type GuestSource } from "#/lib/guest-import";
+import {
+	GUEST_SHEET_LABELS,
+	GUEST_SOURCE_LABELS,
+	type GuestSource,
+} from "#/lib/guest-import";
 import {
 	type DashboardGuest,
 	getGuestFilterOptions,
@@ -58,6 +63,7 @@ const SKIP_LABELS: Record<string, string> = {
 	arsip: "arsip",
 	fisik: "fisik",
 	"tanpa-nomor": "tanpa nomor",
+	"tanpa-kanal": "tanpa nomor pengirim",
 	"sedang-antre": "sedang diantre",
 	"sudah-terkirim": "sudah terkirim",
 	"kanal-nonaktif": "kanal nonaktif",
@@ -102,8 +108,9 @@ function SkipSummary({ preview }: { preview: BlastAudiencePreview | null }) {
 }
 
 function guestHint(guest: DashboardGuest): string {
+	const channel = effectiveBlastChannel(guest);
 	return [
-		GUEST_SOURCE_LABELS[guest.blastChannel ?? guest.source],
+		channel ? GUEST_SOURCE_LABELS[channel] : GUEST_SHEET_LABELS[guest.source],
 		guest.groupName,
 		guest.address,
 		guest.phone ?? "tanpa nomor",

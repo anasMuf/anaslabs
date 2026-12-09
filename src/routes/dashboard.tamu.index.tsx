@@ -8,11 +8,14 @@ import RowActionsMenu, {
 } from "#/components/dashboard/RowActionsMenu";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
 import { useToast } from "#/components/invitation/ui/Toast";
-import { effectiveBlastChannel } from "#/lib/blast/attribution";
 import { DEFAULT_TEMPLATES } from "#/lib/blast/template";
 import { listBlastTemplates } from "#/lib/blast/templates";
 import { copyText } from "#/lib/clipboard";
-import { GUEST_PAGE_SIZE, GUEST_SOURCE_LABELS } from "#/lib/guest-import";
+import {
+	GUEST_PAGE_SIZE,
+	GUEST_SHEET_LABELS,
+	GUEST_SOURCE_LABELS,
+} from "#/lib/guest-import";
 import { renderGuestMessage, type TemplateBodies } from "#/lib/guest-message";
 import {
 	type DashboardGuest,
@@ -40,6 +43,7 @@ const EMPTY_OPTIONS: GuestFilterOptions = {
 	all: { groups: [], addresses: [] },
 	anas: { groups: [], addresses: [] },
 	mila: { groups: [], addresses: [] },
+	netral: { groups: [], addresses: [] },
 };
 
 const EMPTY_TEMPLATES: TemplateBodies = { ...DEFAULT_TEMPLATES };
@@ -288,7 +292,16 @@ function DashboardGuests() {
 	}
 
 	async function copyMessage(guest: DashboardGuest) {
-		const ok = await copyText(renderGuestMessage(guest, templates));
+		const message = renderGuestMessage(guest, templates);
+		if (!message) {
+			toast({
+				message:
+					"Tamu netral belum punya nomor pengirim. Pilih nomor pengirim dulu di detail tamu.",
+			});
+			return;
+		}
+
+		const ok = await copyText(message);
 		toast({
 			tone: ok ? "success" : "error",
 			message: ok
@@ -451,10 +464,13 @@ function DashboardGuests() {
 								{ value: "", label: "Semua sheet" },
 								{ value: "anas", label: "Anas" },
 								{ value: "mila", label: "Mila" },
+								{ value: "netral", label: "Netral" },
 							]}
 							onChange={(value) => {
 								const source =
-									value === "anas" || value === "mila" ? value : "";
+									value === "anas" || value === "mila" || value === "netral"
+										? value
+										: "";
 								const nextOptions = options[source || "all"];
 								setFilters((current) => ({
 									...current,
@@ -596,7 +612,7 @@ function DashboardGuests() {
 
 				{filters.source && activeOptions.addresses.length === 0 ? (
 					<p className="mt-2 font-body text-[10px] leading-relaxed text-inv-muted">
-						Sheet {GUEST_SOURCE_LABELS[filters.source]} belum punya data alamat.
+						Sheet {GUEST_SHEET_LABELS[filters.source]} belum punya data alamat.
 					</p>
 				) : null}
 			</div>
@@ -752,9 +768,9 @@ function DashboardGuests() {
 										>
 											<span className="block truncate">{guest.name}</span>
 											<span className="mt-0.5 block font-normal text-[10px] text-inv-muted">
-												{GUEST_SOURCE_LABELS[guest.source]}
+												{GUEST_SHEET_LABELS[guest.source]}
 												{guest.blastChannel
-													? ` · WA ${GUEST_SOURCE_LABELS[effectiveBlastChannel(guest)]}`
+													? ` · WA ${GUEST_SOURCE_LABELS[guest.blastChannel]}`
 													: ""}
 											</span>
 										</th>
@@ -831,10 +847,11 @@ function DashboardGuests() {
 
 			{creating ? (
 				<GuestCreateDialog
-					defaultSource={filters.source === "mila" ? "mila" : "anas"}
+					defaultSource={filters.source || "anas"}
 					groupsBySource={{
 						anas: options.anas.groups,
 						mila: options.mila.groups,
+						netral: options.netral.groups,
 					}}
 					onClose={() => setCreating(false)}
 					onCreated={handleCreated}
@@ -859,7 +876,11 @@ function DashboardGuests() {
 			{editing ? (
 				<GuestEditDialog
 					guest={editing}
-					groups={options[editing.source].groups}
+					groupsBySource={{
+						anas: options.anas.groups,
+						mila: options.mila.groups,
+						netral: options.netral.groups,
+					}}
 					onClose={() => setEditing(null)}
 					onSaved={handleSaved}
 					onArchived={handleArchived}

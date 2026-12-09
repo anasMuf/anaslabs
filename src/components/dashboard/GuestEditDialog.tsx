@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
 import Switch from "#/components/dashboard/Switch";
 import { useToast } from "#/components/invitation/ui/Toast";
-import { GUEST_SOURCE_LABELS, phoneInput } from "#/lib/guest-import";
+import {
+	GUEST_SHEET_LABELS,
+	GUEST_SHEETS,
+	type GuestSheet,
+	phoneInput,
+} from "#/lib/guest-import";
 import type { DashboardGuest } from "#/lib/guests";
 import { archiveGuest, updateGuest } from "#/lib/guests";
 import {
@@ -13,8 +18,8 @@ import {
 
 interface GuestEditDialogProps {
 	guest: DashboardGuest;
-	/** Group suggestions collected from the rows currently loaded. */
-	groups: string[];
+	/** Group suggestions per sheet, from the guest filter options. */
+	groupsBySource: Record<GuestSheet, string[]>;
 	onClose: () => void;
 	onSaved: (guest: DashboardGuest) => void;
 	onArchived: (guest: DashboardGuest) => void;
@@ -27,7 +32,7 @@ const labelClass =
 
 export default function GuestEditDialog({
 	guest,
-	groups,
+	groupsBySource,
 	onClose,
 	onSaved,
 	onArchived,
@@ -37,6 +42,7 @@ export default function GuestEditDialog({
 	const [busy, setBusy] = useState<"save" | "archive" | null>(null);
 	const [confirmArchive, setConfirmArchive] = useState(false);
 	const [form, setForm] = useState({
+		source: guest.source,
 		name: guest.name,
 		groupName: guest.groupName ?? "",
 		address: guest.address ?? "",
@@ -90,6 +96,7 @@ export default function GuestEditDialog({
 			const result = await updateGuest({
 				data: {
 					id: guest.id,
+					source: form.source,
 					name: form.name,
 					groupName: form.groupName,
 					address: form.address,
@@ -139,7 +146,9 @@ export default function GuestEditDialog({
 		}
 	}
 
-	const groupOptions = Array.from(new Set([...groups, guest.groupName ?? ""]))
+	const groupOptions = Array.from(
+		new Set([...(groupsBySource[form.source] ?? []), guest.groupName ?? ""]),
+	)
 		.filter(Boolean)
 		.sort((a, b) => a.localeCompare(b));
 
@@ -205,6 +214,23 @@ export default function GuestEditDialog({
 						</p>
 
 						<div className="mt-4 flex flex-col gap-3">
+							<div>
+								<label htmlFor="guest-source" className={labelClass}>
+									SHEET
+								</label>
+								<SearchableSelect
+									id="guest-source"
+									ariaLabel="Sheet tamu"
+									className="mt-1"
+									value={form.source}
+									options={GUEST_SHEETS.map((option) => ({
+										value: option,
+										label: GUEST_SHEET_LABELS[option],
+									}))}
+									onChange={(value) => update("source", value as GuestSheet)}
+								/>
+							</div>
+
 							<div>
 								<label htmlFor="guest-name" className={labelClass}>
 									NAMA
@@ -324,7 +350,7 @@ export default function GuestEditDialog({
 										options={[
 											{
 												value: "",
-												label: `Ikut sumber (${GUEST_SOURCE_LABELS[guest.source]})`,
+												label: `Ikut sheet (${GUEST_SHEET_LABELS[form.source]})`,
 											},
 											{ value: "anas", label: "Anas" },
 											{ value: "mila", label: "Mila" },

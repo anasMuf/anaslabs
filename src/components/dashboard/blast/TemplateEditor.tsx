@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
 import { useToast } from "#/components/invitation/ui/Toast";
+import { effectiveBlastChannel } from "#/lib/blast/attribution";
 import type { LinkPreviewInfo } from "#/lib/blast/link-preview";
 import {
 	renderTemplate,
@@ -14,7 +15,11 @@ import {
 	applyWhatsappFormat,
 	type WhatsappFormat,
 } from "#/lib/blast/whatsapp-format";
-import { GUEST_SOURCE_LABELS, type GuestSource } from "#/lib/guest-import";
+import {
+	GUEST_SHEET_LABELS,
+	GUEST_SOURCE_LABELS,
+	type GuestSource,
+} from "#/lib/guest-import";
 import { type DashboardGuest, listGuestsPage } from "#/lib/guests";
 import { MessagePreview } from "./MessagePreview";
 
@@ -144,17 +149,22 @@ export function TemplateEditor({
 	}
 
 	const guestOptions = guests.length
-		? guests.map((guest) => ({
-				value: guest.id,
-				label: guest.name,
-				hint: [
-					GUEST_SOURCE_LABELS[guest.blastChannel ?? guest.source],
-					guest.groupName,
-					guest.phone,
-				]
-					.filter(Boolean)
-					.join(" · "),
-			}))
+		? guests.map((guest) => {
+				const channel = effectiveBlastChannel(guest);
+				return {
+					value: guest.id,
+					label: guest.name,
+					hint: [
+						channel
+							? GUEST_SOURCE_LABELS[channel]
+							: GUEST_SHEET_LABELS[guest.source],
+						guest.groupName,
+						guest.phone,
+					]
+						.filter(Boolean)
+						.join(" · "),
+				};
+			})
 		: [{ value: "", label: "Tamu contoh bawaan" }];
 
 	function replaceTemplate(next: BlastTemplateView) {

@@ -19,6 +19,11 @@ eksplisit). Task dibuat bertahap sesuai pelajaran dari task sebelumnya.
 - **Identitas tamu saat impor**: `(source_sheet, name_key, group_name)`; nama
   boleh kembar dalam satu sheet selama grupnya berbeda (dua "Wildan" di Afindo
   dan Unhasy). Pencocokan impor ulang mendahulukan grup yang sama.
+- **Tamu netral**: `source_sheet = 'netral'` untuk tamu yang tidak berasal dari
+  sheet mana pun. Bisa dipilih di form tambah/edit, punya filter sendiri, tidak
+  pernah diarsipkan oleh impor sheet, dan memakai copy undangan default. Untuk
+  blast, tamu netral wajib memilih nomor pengirim; tanpa itu mereka dilewati
+  dengan alasan `tanpa-kanal`.
 - **Slug tamu**: nama saja (`cak-abid`), tanpa karakter acak; nama kembar diberi
   akhiran `-2`, `-3`. Slug **permanen**: impor ulang tidak pernah mengubahnya.
   Konsekuensi yang diterima: link bisa dienumerasi, jadi halaman undangan tidak
@@ -105,7 +110,8 @@ tamu, pelacakan buka undangan, tab wall (lihat + hapus), shell dashboard.
    `.env` lokal dan `~/anaslabs/.env`, lalu **restart server**.
 4. Jalankan migrasi `supabase/migrations/0003_guests.sql` di SQL Editor (Task 2),
    lalu `0004_guest_details.sql` (kolom `ALAMAT`/`DIUNDANG` + identitas
-   nama+grup), dan `0010_guest_invitation.sql` (detail undangan per tamu).
+   nama+grup), `0010_guest_invitation.sql` (detail undangan per tamu), dan
+   `0012_guest_netral.sql` (izin `source_sheet = 'netral'`).
 
 **Catatan arsitektur:**
 - URL + publishable key Supabase **tidak** memakai variabel `VITE_*`. Image
@@ -227,6 +233,25 @@ atau memilih sendiri bagian yang tampil.
       terlihat. Musik ikut flag `music`.
 - [x] `src/components/dashboard/GuestEditDialog.tsx` — dropdown **DETAIL
       UNDANGAN** (`Standar`/`Custom`) + tombol switch per bagian saat Custom.
+
+## Task 2f — Tamu netral
+
+Deliverable: tamu yang tidak terikat sheet Anas/Mila bisa ditambah/diubah dari
+dashboard tanpa merusak impor maupun blast.
+
+- [x] `supabase/migrations/0012_guest_netral.sql` — check constraint
+      `source_sheet in ('anas','mila','netral')`.
+- [x] `src/lib/guest-import.ts` — tipe `GuestSheet` + `GUEST_SHEETS` /
+      `GUEST_SHEET_LABELS`; `GuestSource` (anas/mila) tetap dipakai untuk blast.
+- [x] `createGuest` & `updateGuest` menerima `source` termasuk `netral`; form
+      tambah dan edit punya dropdown **SHEET** (Anas/Mila/Netral).
+- [x] Filter daftar **Tamu** menampilkan opsi **Netral**, dan opsi grup/alamat
+      mengikuti sheet terpilih (termasuk set netral).
+- [x] Blast: `effectiveBlastChannel` mengembalikan `null` untuk tamu netral tanpa
+      override; `planAudience` melewatinya dengan alasan `tanpa-kanal`; label
+      pesan/salin pesan menampilkan petunjuk memilih nomor pengirim.
+- [x] Undangan: `netral` tidak punya sisi → copy default (Anas & Mila, 19–20
+      Desember, kedua acara & rekening).
 
 ## Task 3 — Edit & hapus tamu
 

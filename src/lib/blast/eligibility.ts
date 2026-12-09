@@ -1,4 +1,4 @@
-import type { GuestSource } from "../guest-import";
+import type { GuestSheet, GuestSource } from "../guest-import";
 import { effectiveBlastChannel } from "./attribution";
 
 /**
@@ -10,6 +10,7 @@ export type BlastSkipReason =
 	| "arsip"
 	| "fisik"
 	| "tanpa-nomor"
+	| "tanpa-kanal"
 	| "sedang-antre"
 	| "sudah-terkirim"
 	| "kanal-nonaktif";
@@ -21,7 +22,7 @@ export interface BlastGuestInput {
 	groupName: string | null;
 	address: string | null;
 	invited: string | null;
-	source: GuestSource;
+	source: GuestSheet;
 	delivery: "digital" | "fisik";
 	phone: string | null;
 	sentAt: string | null;
@@ -52,6 +53,7 @@ const EMPTY_SKIPS = (): Record<BlastSkipReason, number> => ({
 	arsip: 0,
 	fisik: 0,
 	"tanpa-nomor": 0,
+	"tanpa-kanal": 0,
 	"sedang-antre": 0,
 	"sudah-terkirim": 0,
 	"kanal-nonaktif": 0,
@@ -79,25 +81,24 @@ export function planAudience(
 		}
 
 		let reason: BlastSkipReason | null = null;
+		const resolved = effectiveBlastChannel(guest);
 		if (guest.archived) reason = "arsip";
 		else if (guest.delivery !== "digital") reason = "fisik";
 		else if (!guest.phone) reason = "tanpa-nomor";
+		else if (!resolved) reason = "tanpa-kanal";
 		else if (busy.has(guest.id)) reason = "sedang-antre";
 		else if (options.onlyUnsent && guest.sentAt) reason = "sudah-terkirim";
-		else {
-			const channel = effectiveBlastChannel(guest);
-			if (enabled[channel] === false) reason = "kanal-nonaktif";
-		}
+		else if (enabled[resolved] === false) reason = "kanal-nonaktif";
 
-		if (reason) {
-			skipped.push({ guest, reason });
-			skippedCounts[reason] += 1;
+		if (reason || !resolved) {
+			const skipReason = reason ?? "tanpa-kanal";
+			skipped.push({ guest, reason: skipReason });
+			skippedCounts[skipReason] += 1;
 			continue;
 		}
 
-		const channel = effectiveBlastChannel(guest);
-		eligible.push({ guest, channel });
-		counts[channel] += 1;
+		eligible.push({ guest, channel: resolved });
+		counts[resolved] += 1;
 	}
 
 	return { eligible, skipped, counts, skippedCounts };

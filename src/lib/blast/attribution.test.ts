@@ -14,9 +14,22 @@ describe("blast attribution", () => {
 		).toBe("mila");
 	});
 
+	it("returns null for a neutral guest without an override", () => {
+		expect(
+			effectiveBlastChannel({ source: "netral", blastChannel: null }),
+		).toBeNull();
+	});
+
+	it("lets a neutral guest pick a channel explicitly", () => {
+		expect(
+			effectiveBlastChannel({ source: "netral", blastChannel: "mila" }),
+		).toBe("mila");
+	});
+
 	it("only accepts known channels", () => {
 		expect(parseBlastChannel("anas")).toBe("anas");
 		expect(parseBlastChannel("mila")).toBe("mila");
+		expect(parseBlastChannel("netral")).toBeNull();
 		expect(parseBlastChannel("")).toBeNull();
 		expect(parseBlastChannel("lain")).toBeNull();
 	});

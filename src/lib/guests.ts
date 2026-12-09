@@ -10,6 +10,7 @@ import {
 	type GuestDelivery,
 	type GuestImportPlan,
 	type GuestParseIssue,
+	type GuestSheet,
 	type GuestSource,
 	guestNameKey,
 	nextFreeSlug,
@@ -48,7 +49,7 @@ const GUEST_COLUMNS_LEGACY =
 	"id, slug, name, name_key, source_sheet, group_name, address, invited, delivery, phone, sent_at, invitation_opened_at, archived_at";
 
 const MIGRATION_HINT =
-	"Tabel guests belum lengkap. Jalankan supabase/migrations/0003_guests.sql, lalu 0004_guest_details.sql, dan 0010_guest_invitation.sql di SQL Editor, kemudian coba lagi.";
+	"Tabel guests belum lengkap. Jalankan supabase/migrations/0003_guests.sql, lalu 0004_guest_details.sql, 0010_guest_invitation.sql, dan 0012_guest_netral.sql di SQL Editor, kemudian coba lagi.";
 
 const PARSE_ERRORS: Record<Exclude<GuestParseIssue, "too-many">, string> = {
 	empty: "Tidak ada yang ditempel. Salin dulu baris tamu dari Google Sheets.",
@@ -67,7 +68,7 @@ export interface DashboardGuest {
 	groupName: string | null;
 	address: string | null;
 	invited: string | null;
-	source: GuestSource;
+	source: GuestSheet;
 	delivery: GuestDelivery;
 	phone: string | null;
 	/** Override nomor pengirim; null berarti ikut `source`. */
@@ -86,7 +87,7 @@ interface GuestRow {
 	slug: string;
 	name: string;
 	name_key: string;
-	source_sheet: GuestSource;
+	source_sheet: GuestSheet;
 	group_name: string | null;
 	address: string | null;
 	invited: string | null;
@@ -227,7 +228,7 @@ export interface GuestStats {
 export type GuestSentFilter = "" | "sent" | "unsent";
 export type GuestOpenedFilter = "" | "opened" | "unopened";
 export type GuestPhoneFilter = "" | "filled" | "empty";
-export type GuestSourceFilter = "" | GuestSource;
+export type GuestSourceFilter = "" | GuestSheet;
 export type GuestDeliveryFilter = "" | GuestDelivery;
 
 export interface GuestFilters {
@@ -254,6 +255,7 @@ export interface GuestFilterOptions {
 	all: GuestFilterSet;
 	anas: GuestFilterSet;
 	mila: GuestFilterSet;
+	netral: GuestFilterSet;
 }
 
 export interface GuestFilterSet {
@@ -308,7 +310,11 @@ function guestListInput(
 			.slice(0, 80)
 			.trim(),
 		source:
-			data?.source === "mila" || data?.source === "anas" ? data.source : "",
+			data?.source === "mila" ||
+			data?.source === "anas" ||
+			data?.source === "netral"
+				? data.source
+				: "",
 		group: String(data?.group ?? "").slice(0, 60),
 		address: String(data?.address ?? "").slice(0, 120),
 		delivery:
@@ -484,7 +490,7 @@ export const getGuestFilterOptions = createServerFn({ method: "GET" }).handler(
 		}
 
 		const rows = data as Array<{
-			source_sheet: GuestSource;
+			source_sheet: GuestSheet;
 			group_name: string | null;
 			address: string | null;
 		}>;
@@ -503,6 +509,7 @@ export const getGuestFilterOptions = createServerFn({ method: "GET" }).handler(
 			all: build(rows),
 			anas: build(rows.filter((row) => row.source_sheet === "anas")),
 			mila: build(rows.filter((row) => row.source_sheet === "mila")),
+			netral: build(rows.filter((row) => row.source_sheet === "netral")),
 		};
 	},
 );
@@ -731,6 +738,11 @@ type GuestMutation =
 	| { ok: true; guest: DashboardGuest }
 	| { ok: false; error: string };
 
+/** Sheet asal dari input form; nilai tak dikenal jatuh ke Anas. */
+function parseGuestSheet(value: unknown): GuestSheet {
+	return value === "mila" || value === "netral" ? value : "anas";
+}
+
 /**
  * Adds a guest from the dashboard.
  *
@@ -751,7 +763,7 @@ export const createGuest = createServerFn({ method: "POST" })
 			phone?: string;
 			blastChannel?: string;
 		}) => ({
-			source: data?.source === "mila" ? ("mila" as const) : ("anas" as const),
+			source: parseGuestSheet(data?.source),
 			name: String(data?.name ?? "")
 				.replace(/\s+/g, " ")
 				.trim()
@@ -839,6 +851,7 @@ export const updateGuest = createServerFn({ method: "POST" })
 	.inputValidator(
 		(data: {
 			id?: string;
+			source?: string;
 			name?: string;
 			groupName?: string;
 			address?: string;
@@ -852,6 +865,12 @@ export const updateGuest = createServerFn({ method: "POST" })
 			id: String(data?.id ?? "")
 				.trim()
 				.slice(0, 64),
+			source:
+				data?.source === "anas" ||
+				data?.source === "mila" ||
+				data?.source === "netral"
+					? data.source
+					: null,
 			name: String(data?.name ?? "")
 				.replace(/\s+/g, " ")
 				.trim()
@@ -877,6 +896,7 @@ export const updateGuest = createServerFn({ method: "POST" })
 		const { data: row, error } = await supabase
 			.from("guests")
 			.update({
+				...(data.source ? { source_sheet: data.source } : {}),
 				name: data.name,
 				name_key: nameKey,
 				group_name: data.groupName,

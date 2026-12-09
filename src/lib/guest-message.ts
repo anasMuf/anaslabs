@@ -1,6 +1,6 @@
 import { effectiveBlastChannel } from "./blast/attribution";
 import { renderTemplate } from "./blast/template";
-import type { GuestSource } from "./guest-import";
+import type { GuestSheet, GuestSource } from "./guest-import";
 
 /**
  * Full blast message for one guest, rendered from the template that the blast
@@ -20,23 +20,24 @@ export interface GuestMessageSource {
 	address: string | null;
 	invited: string | null;
 	slug: string;
-	source: GuestSource;
+	source: GuestSheet;
 	/** Override nomor pengirim; `null` berarti ikut `source`. */
 	blastChannel: GuestSource | null;
 }
 
-/** Template key for this guest (override → source). */
+/** Template key for this guest (override → source); null untuk tamu netral. */
 export function guestMessageChannel(
 	guest: Pick<GuestMessageSource, "source" | "blastChannel">,
-): GuestSource {
+): GuestSource | null {
 	return effectiveBlastChannel(guest);
 }
 
 export function renderGuestMessage(
 	guest: GuestMessageSource,
 	bodies: TemplateBodies,
-): string {
+): string | null {
 	const channel = guestMessageChannel(guest);
+	if (!channel) return null;
 	return renderTemplate(bodies[channel], {
 		name: guest.name,
 		groupName: guest.groupName,
