@@ -370,6 +370,10 @@
 		"title": "HydroCalc",
 		"liveUrl": "https://hydrocalc-1019262254013.europe-west1.run.app/",
 		"githubUrl": "https://github.com/anasMuf/hydrocalc",
+		"media": "/images/projects/hydrocalc.webp",
+		"mediaAlt": "Tangkapan layar HydroCalc: kalkulator & simulasi 3D pengisian air menampilkan model bak mandi 3D, panel pengaturan wadah dan debit, serta countdown timer.",
+		"mediaWidth": 1600,
+		"mediaHeight": 1601,
 		"description": "Aplikasi web kalkulator dan simulasi 3D interaktif untuk mengestimasi waktu pengisian berbagai wadah air — gelas, ember, drum, bak mandi, hingga tandon — lengkap dengan pengaturan isi awal, kalibrasi debit nyata, animasi pengisian 3D real-time, dan countdown timer dengan alarm pengingat.",
 		"shortDescription": "Kalkulator waktu pengisian air dengan simulasi 3D real-time: hitung volume wadah, kalibrasi debit keran, atur isi awal, lalu pantau pengisian lewat animasi Three.js plus countdown timer.",
 		"tags": [
