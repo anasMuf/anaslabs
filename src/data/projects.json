@@ -368,38 +368,68 @@
 	{
 		"slug": "hydrocalc",
 		"title": "HydroCalc",
-		"description": "Kalkulator web untuk mengestimasi waktu pengisian berbagai jenis wadah air berdasarkan volume dan debit — dilengkapi timer otomatis agar tidak ada air yang terbuang.",
-		"shortDescription": "Hitung berapa lama bak mandi, tandon, atau drum penuh — dengan input dimensi wadah dan debit air, dapatkan estimasi waktu presisi plus countdown timer.",
-		"tags": ["React", "TypeScript", "Tailwind CSS"],
+		"liveUrl": "https://hydrocalc-1019262254013.europe-west1.run.app/",
+		"githubUrl": "https://github.com/anasMuf/hydrocalc",
+		"description": "Aplikasi web kalkulator dan simulasi 3D interaktif untuk mengestimasi waktu pengisian berbagai wadah air — gelas, ember, drum, bak mandi, hingga tandon — lengkap dengan pengaturan isi awal, kalibrasi debit nyata, animasi pengisian 3D real-time, dan countdown timer dengan alarm pengingat.",
+		"shortDescription": "Kalkulator waktu pengisian air dengan simulasi 3D real-time: hitung volume wadah, kalibrasi debit keran, atur isi awal, lalu pantau pengisian lewat animasi Three.js plus countdown timer.",
+		"tags": [
+			"Next.js 15",
+			"React 19",
+			"TypeScript",
+			"Tailwind CSS v4",
+			"Three.js",
+			"Web Audio API",
+			"Google Cloud Run"
+		],
 		"icon": "droplet",
 		"featured": false,
-		"comingSoon": true,
+		"comingSoon": false,
 		"sections": [
 			{
-				"heading": "Masalah yang Dipecahkan",
-				"body": "Banyak orang meninggalkan keran menyala saat mengisi bak mandi atau tandon karena tidak tahu berapa lama prosesnya. Akibatnya air meluber, lantai licin, dan biaya air membengkak."
+				"heading": "Latar Belakang",
+				"body": "Memperkirakan waktu pengisian bak mandi atau tandon secara manual sering meleset karena perbedaan geometri wadah, sisa air yang sudah terisi, dan debit keran atau pompa yang bervariasi. Perkiraan yang salah berujung pada air meluap serta pemborosan air dan listrik pompa. HydroCalc menyatukan kalkulasi volume, kalibrasi debit, dan visualisasi 3D dalam satu antarmuka agar pengguna tahu persis kapan harus mematikan air."
 			},
 			{
 				"heading": "Fitur Utama",
-				"body": "Kombinasi kalkulator volume, input debit, dan timer dalam satu antarmuka yang sederhana.",
+				"body": "Kalkulator presisi yang dipadukan dengan simulasi visual 3D dan pengingat waktu, seluruhnya berjalan di browser tanpa backend.",
 				"bullets": [
 					{
-						"title": "Volume Calculator",
-						"text": "Input dimensi wadah berdasarkan bentuk (balok/bak, tabung/drum, kerucut) — sistem menghitung volume secara otomatis."
+						"title": "Penampil Wadah 3D Interaktif",
+						"text": "Lima model wadah prosedural dibangun dengan Three.js — gelas kaca, tandon bersirip, bak mandi cutaway, drum, dan ember — lengkap dengan kontrol kamera 360° (drag, scroll, tombol Reset Sudut)."
 					},
 					{
-						"title": "Uji Debit Air",
-						"text": "Panduan interaktif untuk mengukur debit keran: isi botol 1 liter dan catat waktunya — aplikasi otomatis menghitung flow rate."
+						"title": "Animasi Aliran & Riak Air",
+						"text": "Saat countdown berjalan, aliran air, tetesan, dan riak permukaan muncul tepat dari mulut keran atau pipa inlet tiap wadah, dengan ketinggian air mengikuti level isi secara real-time."
 					},
 					{
-						"title": "Estimasi & Timer",
-						"text": "Hasil estimasi ditampilkan dalam format Jam:Menit:Detik lengkap dengan countdown timer dan progress bar visual."
+						"title": "Kalkulator Dimensi & Preset",
+						"text": "Input dimensi dalam cm atau m dengan konversi otomatis, ditambah enam preset cepat: gelas 480 ml, ember 20 L, drum 200 L, bak mandi 330 L, tandon 500 L, dan tandon 1000 L."
+					},
+					{
+						"title": "Pengaturan Isi Awal",
+						"text": "Atur persentase air yang sudah ada di wadah (0%–99%) lewat slider, input angka, atau tombol cepat; sisa volume dan estimasi waktu diperbarui seketika."
+					},
+					{
+						"title": "Input & Kalibrasi Debit",
+						"text": "Masukkan debit dalam L/menit, L/detik, atau m³/jam dengan preset umum, atau kalibrasi debit nyata memakai ember ukur plus stopwatch bawaan."
+					},
+					{
+						"title": "Countdown Timer & Simulasi",
+						"text": "Durasi tersisa format HH:MM:SS, perkiraan jam selesai, bilah progres, mode kecepatan 1x/10x/60x, serta alarm chime sintetis (Web Audio API) saat wadah penuh."
 					}
 				]
 			},
 			{
+				"heading": "Rumus Perhitungan",
+				"body": "Seluruh dimensi dinormalisasi ke sentimeter lalu dikonversi ke liter (1 L = 1000 cm³). Volume dihitung sesuai geometri wadah — balok untuk bak mandi (P × L × T), silinder untuk tandon dan drum (π × r² × t), serta kerucut terpancung untuk gelas dan ember. Sisa volume yang harus diisi dikalikan dengan (1 − isi awal %) lalu dibagi debit untuk memperoleh estimasi waktu dalam detik."
+			},
+			{
+				"heading": "Tech & Deployment",
+				"body": "Dibangun dengan Next.js 15 (App Router), React 19, TypeScript, dan Tailwind CSS v4, dengan Three.js untuk rendering WebGL, Motion untuk animasi antarmuka, serta LocalStorage untuk menyimpan preset wadah favorit. Aplikasi berjalan 100% di sisi klien tanpa API key atau database, dikemas lewat Docker multi-stage (output standalone) dan di-deploy ke Google Cloud Run dengan continuous deployment via Cloud Build."
+			},
+			{
 				"heading": "Roadmap",
-				"body": "Pengembangan selanjutnya mencakup notifikasi suara saat pengisian hampir selesai, preset wadah tersimpan untuk rumah/usaha, mode pengisian parsial, dan cost estimator berdasarkan tarif air PDAM setempat."
+				"body": "Pengembangan selanjutnya mencakup cost estimator berdasarkan tarif air PDAM setempat, multi-device sync untuk preset wadah lewat akun, serta integrasi sensor aliran air (IoT flow sensor) untuk memantau debit dan pengisian secara otomatis."
 			}
 		]
 	}
