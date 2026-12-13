@@ -762,6 +762,8 @@ export const createGuest = createServerFn({ method: "POST" })
 			delivery?: string;
 			phone?: string;
 			blastChannel?: string;
+			invitationPreset?: string;
+			invitationSections?: unknown;
 		}) => ({
 			source: parseGuestSheet(data?.source),
 			name: String(data?.name ?? "")
@@ -775,6 +777,8 @@ export const createGuest = createServerFn({ method: "POST" })
 				data?.delivery === "fisik" ? ("fisik" as const) : ("digital" as const),
 			phone: String(data?.phone ?? ""),
 			blastChannel: parseBlastChannel(data?.blastChannel),
+			invitationPreset: parseInvitationPreset(data?.invitationPreset),
+			invitationSections: normalizeInvitationSections(data?.invitationSections),
 		}),
 	)
 	.handler(async ({ data }): Promise<GuestMutation> => {
@@ -819,6 +823,8 @@ export const createGuest = createServerFn({ method: "POST" })
 				delivery: data.delivery,
 				phone,
 				blast_channel: data.blastChannel,
+				invitation_preset: data.invitationPreset,
+				invitation_sections: data.invitationSections,
 				updated_at: now,
 			})
 			.select(GUEST_COLUMNS)

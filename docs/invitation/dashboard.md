@@ -231,8 +231,13 @@ atau memilih sendiri bagian yang tampil.
 - [x] `src/components/invitation/InvitationSections.tsx` — render kondisional;
       cover selalu tampil dan petunjuk scroll diarahkan ke section pertama yang
       terlihat. Musik ikut flag `music`.
-- [x] `src/components/dashboard/GuestEditDialog.tsx` — dropdown **DETAIL
-      UNDANGAN** (`Standar`/`Custom`) + tombol switch per bagian saat Custom.
+- [x] `src/components/dashboard/InvitationDetailFields.tsx` — kontrol bersama
+      dropdown **DETAIL UNDANGAN** (`Standar`/`Custom`) + switch per bagian,
+      dipakai dialog **tambah** dan **ubah** tamu.
+- [x] `src/components/dashboard/GuestCreateDialog.tsx` & `GuestEditDialog.tsx` —
+      preset custom bisa dipilih saat menambah maupun mengubah tamu.
+- [x] `createGuest` & `updateGuest` — menerima/menyimpan `invitation_preset` dan
+      `invitation_sections`.
 
 ## Task 2f — Tamu netral
 

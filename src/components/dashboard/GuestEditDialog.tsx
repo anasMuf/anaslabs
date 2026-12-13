@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import InvitationDetailFields from "#/components/dashboard/InvitationDetailFields";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
-import Switch from "#/components/dashboard/Switch";
 import { useToast } from "#/components/invitation/ui/Toast";
 import {
 	GUEST_SHEET_LABELS,
@@ -10,11 +10,7 @@ import {
 } from "#/lib/guest-import";
 import type { DashboardGuest } from "#/lib/guests";
 import { archiveGuest, updateGuest } from "#/lib/guests";
-import {
-	INVITATION_SECTION_KEYS,
-	INVITATION_SECTION_LABELS,
-	type InvitationSectionKey,
-} from "#/lib/invitation-sections";
+import type { InvitationSectionKey } from "#/lib/invitation-sections";
 
 interface GuestEditDialogProps {
 	guest: DashboardGuest;
@@ -364,54 +360,13 @@ export default function GuestEditDialog({
 							</div>
 						</div>
 
-						<div>
-							<label htmlFor="guest-invitation-preset" className={labelClass}>
-								DETAIL UNDANGAN
-							</label>
-							<SearchableSelect
-								id="guest-invitation-preset"
-								ariaLabel="Detail undangan"
-								className="mt-1"
-								value={form.invitationPreset}
-								options={[
-									{ value: "standard", label: "Standar (ikut sisi tamu)" },
-									{ value: "custom", label: "Custom (pilih bagian)" },
-								]}
-								onChange={(value) =>
-									update(
-										"invitationPreset",
-										value === "custom" ? "custom" : "standard",
-									)
-								}
-							/>
-							<p className="mt-1 font-body text-[10px] leading-[1.6] text-inv-muted">
-								{form.invitationPreset === "custom"
-									? "Pilih bagian undangan yang tampil untuk tamu ini. Cover selalu tampil."
-									: "Ikut sisi groom/bride, semua bagian tampil."}
-							</p>
-							{form.invitationPreset === "custom" ? (
-								<div className="mt-3 divide-y divide-inv-rule rounded-2xl border border-inv-rule">
-									{INVITATION_SECTION_KEYS.map((key) => {
-										const enabled = form.invitationSections[key];
-										return (
-											<div
-												key={key}
-												className="flex items-center justify-between gap-3 px-3 py-2.5"
-											>
-												<span className="font-body text-[12px] text-inv-ink">
-													{INVITATION_SECTION_LABELS[key]}
-												</span>
-												<Switch
-													checked={enabled}
-													label={`Tampilkan bagian ${INVITATION_SECTION_LABELS[key]}`}
-													onChange={() => toggleSection(key)}
-												/>
-											</div>
-										);
-									})}
-								</div>
-							) : null}
-						</div>
+						<InvitationDetailFields
+							idPrefix="guest"
+							preset={form.invitationPreset}
+							sections={form.invitationSections}
+							onPresetChange={(value) => update("invitationPreset", value)}
+							onToggleSection={toggleSection}
+						/>
 
 						<div className="mt-5 flex flex-wrap items-center gap-2">
 							<button

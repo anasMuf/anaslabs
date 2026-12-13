@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import InvitationDetailFields from "#/components/dashboard/InvitationDetailFields";
 import { SearchableSelect } from "#/components/dashboard/SearchableSelect";
 import { useToast } from "#/components/invitation/ui/Toast";
 import {
@@ -9,6 +10,11 @@ import {
 	slugifyGuestName,
 } from "#/lib/guest-import";
 import { createGuest, type DashboardGuest } from "#/lib/guests";
+import {
+	ALL_INVITATION_SECTIONS,
+	type InvitationPreset,
+	type InvitationSectionKey,
+} from "#/lib/invitation-sections";
 
 interface GuestCreateDialogProps {
 	/** Pre-selects the sheet currently filtered/opened in the list. */
@@ -42,6 +48,8 @@ export default function GuestCreateDialog({
 		delivery: "digital" as "digital" | "fisik",
 		phone: "",
 		blastChannel: "",
+		invitationPreset: "standard" as InvitationPreset,
+		invitationSections: { ...ALL_INVITATION_SECTIONS },
 	});
 
 	useEffect(() => {
@@ -63,6 +71,16 @@ export default function GuestCreateDialog({
 		setForm((current) => ({ ...current, [key]: value }));
 	}
 
+	function toggleSection(key: InvitationSectionKey) {
+		setForm((current) => ({
+			...current,
+			invitationSections: {
+				...current.invitationSections,
+				[key]: !current.invitationSections[key],
+			},
+		}));
+	}
+
 	async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!form.name.trim()) {
@@ -82,6 +100,8 @@ export default function GuestCreateDialog({
 					delivery: form.delivery,
 					phone: form.phone,
 					blastChannel: form.blastChannel,
+					invitationPreset: form.invitationPreset,
+					invitationSections: form.invitationSections,
 				},
 			});
 			if (!result.ok) {
@@ -287,6 +307,14 @@ export default function GuestCreateDialog({
 								/>
 							</div>
 						</div>
+
+						<InvitationDetailFields
+							idPrefix="guest-create"
+							preset={form.invitationPreset}
+							sections={form.invitationSections}
+							onPresetChange={(value) => update("invitationPreset", value)}
+							onToggleSection={toggleSection}
+						/>
 					</div>
 
 					<div className="mt-5 flex flex-wrap items-center gap-2">
