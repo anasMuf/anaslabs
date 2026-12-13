@@ -117,7 +117,7 @@ function DashboardGuests() {
 	const {
 		initial,
 		stats: initialStats,
-		options,
+		options: initialOptions,
 		templates,
 		error,
 	} = Route.useLoaderData();
@@ -125,6 +125,9 @@ function DashboardGuests() {
 	const [rows, setRows] = useState<DashboardGuest[]>(initial.rows);
 	const [total, setTotal] = useState(initial.total);
 	const [stats, setStats] = useState<GuestStats>(initialStats);
+	// Kept in state so a new group/address from create/edit shows up immediately
+	// in the dropdowns and filters, without a full page reload.
+	const [options, setOptions] = useState<GuestFilterOptions>(initialOptions);
 	const [search, setSearch] = useState("");
 	const [query, setQuery] = useState("");
 	const [filters, setFilters] = useState<GuestFilters>(EMPTY_GUEST_FILTERS);
@@ -310,6 +313,12 @@ function DashboardGuests() {
 		});
 	}
 
+	function refreshFilterOptions() {
+		getGuestFilterOptions()
+			.then(setOptions)
+			.catch(() => undefined);
+	}
+
 	function handleCreated() {
 		// Respect the active search/filters: the new row may or may not belong in the
 		// current view, so refetch the first page instead of forcing it in.
@@ -317,6 +326,7 @@ function DashboardGuests() {
 		getGuestStats()
 			.then(setStats)
 			.catch(() => undefined);
+		refreshFilterOptions();
 	}
 
 	function handleSaved(updated: DashboardGuest) {
@@ -324,6 +334,7 @@ function DashboardGuests() {
 		setRows((current) =>
 			current.map((row) => (row.id === updated.id ? updated : row)),
 		);
+		refreshFilterOptions();
 
 		if (!before || before.delivery === updated.delivery) return;
 		const becameDigital = updated.delivery === "digital";
@@ -337,6 +348,7 @@ function DashboardGuests() {
 	function handleArchived(guest: DashboardGuest) {
 		setRows((current) => current.filter((row) => row.id !== guest.id));
 		setTotal((current) => Math.max(0, current - 1));
+		refreshFilterOptions();
 		setStats((current) => ({
 			...current,
 			total: Math.max(0, current.total - 1),
