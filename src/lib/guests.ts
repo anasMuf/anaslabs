@@ -987,7 +987,7 @@ export interface GuestOption {
 	id: string;
 	name: string;
 	slug: string;
-	source: GuestSource;
+	source: GuestSheet;
 	groupName: string | null;
 	phone: string | null;
 }
@@ -1013,7 +1013,7 @@ export const listGuestOptions = createServerFn({ method: "GET" }).handler(
 				id: string;
 				name: string;
 				slug: string;
-				source_sheet: GuestSource;
+				source_sheet: GuestSheet;
 				group_name: string | null;
 				phone: string | null;
 			}>

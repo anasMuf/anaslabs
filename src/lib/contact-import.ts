@@ -1,5 +1,5 @@
 import {
-	type GuestSource,
+	type GuestSheet,
 	guestNameKey,
 	normalizeGuestPhone,
 	splitSheetRow,
@@ -237,7 +237,7 @@ export interface ContactGuest {
 	id: string;
 	name: string;
 	slug: string;
-	source: GuestSource;
+	source: GuestSheet;
 	groupName: string | null;
 	phone: string | null;
 }

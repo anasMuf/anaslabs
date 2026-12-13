@@ -299,9 +299,12 @@ Deliverable: isi nomor WhatsApp dari ekspor kontak tanpa menyentuh identitas tam
       matching per baris. Pemilih nomor (bila >1) dan pemilih tamu sama-sama
       memakai `SearchableSelect` (pencarian aktif, saran di atas) dengan prop
       `portal` agar popover tidak terpotong `overflow-x-auto` tabel.
-- [x] Daftar tamu pada matching **mengikuti sheet yang dipilih** di panel impor
-      atas (`source`): saran, opsi, dan validasi hanya memakai tamu sheet itu;
-      mengganti sheet me-rematch baris yang sudah dimuat.
+- [x] Cakupan matching bisa dipilih di panel kontak: **Semua sheet**, **Anas**,
+      **Mila**, atau **Netral** (default mengikuti sheet di panel impor atas).
+      Mengganti cakupan me-rematch baris yang sudah dimuat; saran, opsi, dan
+      validasi hanya memakai tamu pada cakupan itu.
+- [x] Ringkasan cakupan: **“X dari Y tamu di cakupan ini belum punya nomor”**,
+      dihitung dari `listGuestOptions` dan ikut berubah setelah nomor diterapkan.
 - [x] `SearchableSelect` — prop `portal` (opt-in) merender daftar lewat portal
       `position: fixed`, menutup saat halaman di-scroll/di-resize. Pemakaian lain
       tidak berubah (default `absolute`).

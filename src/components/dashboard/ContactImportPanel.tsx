@@ -14,7 +14,12 @@ import {
 	phoneUpdateAction,
 	suggestGuestMatches,
 } from "#/lib/contact-import";
-import { GUEST_SOURCE_LABELS, type GuestSource } from "#/lib/guest-import";
+import {
+	GUEST_SHEET_LABELS,
+	GUEST_SHEETS,
+	type GuestSheet,
+	type GuestSource,
+} from "#/lib/guest-import";
 import {
 	applyGuestPhones,
 	type GuestOption,
@@ -64,13 +69,16 @@ function buildRows(
 }
 
 function guestLabel(guest: ContactGuest): string {
-	return `${guest.name} · ${GUEST_SOURCE_LABELS[guest.source]}`;
+	return `${guest.name} · ${GUEST_SHEET_LABELS[guest.source]}`;
 }
+
+/** Contact import can cover one sheet or every guest (including netral). */
+type ContactScope = "all" | GuestSheet;
 
 export default function ContactImportPanel({
 	source,
 }: {
-	/** Sheet chosen in the import panel above; scopes the matching guest list. */
+	/** Sheet chosen in the import panel above; the initial contact scope. */
 	source: GuestSource;
 }) {
 	const toast = useToast();
@@ -84,10 +92,19 @@ export default function ContactImportPanel({
 	const [parseError, setParseError] = useState<string | null>(null);
 	const [busy, setBusy] = useState<"parse" | "apply" | null>(null);
 	const [pasted, setPasted] = useState("");
+	const [scope, setScope] = useState<ContactScope>(source);
+
+	// Changing the sheet in the import panel above re-scopes contact matching.
+	useEffect(() => {
+		setScope(source);
+	}, [source]);
 
 	const scopedGuests = useMemo(
-		() => (guests ?? []).filter((guest) => guest.source === source),
-		[guests, source],
+		() =>
+			(guests ?? []).filter((guest) =>
+				scope === "all" ? true : guest.source === scope,
+			),
+		[guests, scope],
 	);
 
 	const guestById = useMemo(() => {
@@ -95,6 +112,8 @@ export default function ContactImportPanel({
 		for (const guest of scopedGuests) map.set(guest.id, guest);
 		return map;
 	}, [scopedGuests]);
+
+	const withoutPhone = scopedGuests.filter((guest) => !guest.phone).length;
 
 	const suggestionsByName = useMemo(() => {
 		const map = new Map<string, MatchSuggestion[]>();
@@ -290,6 +309,42 @@ export default function ContactImportPanel({
 				server. Hanya nomor yang Anda konfirmasi yang disimpan; nama, grup, dan
 				slug tamu tidak berubah.
 			</p>
+
+			<div className="mt-3">
+				<label
+					htmlFor="contact-scope"
+					className="font-body text-[10px] font-semibold tracking-[0.16em] text-inv-muted"
+				>
+					CAKUPAN TAMU
+				</label>
+				<SearchableSelect
+					id="contact-scope"
+					ariaLabel="Cakupan tamu untuk impor kontak"
+					className="mt-1"
+					value={scope}
+					options={[
+						{ value: "all", label: "Semua sheet" },
+						...GUEST_SHEETS.map((option) => ({
+							value: option,
+							label: GUEST_SHEET_LABELS[option],
+						})),
+					]}
+					onChange={(value) => {
+						if (
+							value === "all" ||
+							value === "anas" ||
+							value === "mila" ||
+							value === "netral"
+						)
+							setScope(value);
+					}}
+				/>
+				<p className="mt-1 font-body text-[10.5px] leading-relaxed text-inv-muted">
+					{guests === null
+						? "Memuat daftar tamu…"
+						: `${withoutPhone} dari ${scopedGuests.length} tamu di cakupan ini belum punya nomor.`}
+				</p>
+			</div>
 
 			{loadError ? (
 				<p className="mt-3 rounded-2xl border border-inv-accent/30 bg-inv-bg px-3 py-2 font-body text-[10.5px] text-inv-accent">
