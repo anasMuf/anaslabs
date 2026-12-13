@@ -465,12 +465,17 @@ export function planGuestImport(
 
 	// First pass: pair rows whose group matches an existing guest exactly, so a
 	// same-named newcomer cannot steal the row that already belongs to someone
-	// else in another group.
+	// else in another group. Active rows win over archived duplicates (the unique
+	// identity index only covers active rows since migration 0013).
 	rows.forEach((row, index) => {
 		const groupKey = guestGroupKey(row.groupName);
-		const match = freeCandidates(row).find(
-			(guest) => guestGroupKey(guest.groupName) === groupKey,
-		);
+		const candidates = freeCandidates(row);
+		const match =
+			candidates.find(
+				(guest) =>
+					!guest.archived && guestGroupKey(guest.groupName) === groupKey,
+			) ??
+			candidates.find((guest) => guestGroupKey(guest.groupName) === groupKey);
 		if (!match) return;
 		used.add(match.id);
 		matches.set(index, match);

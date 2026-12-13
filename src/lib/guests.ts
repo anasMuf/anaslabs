@@ -49,7 +49,7 @@ const GUEST_COLUMNS_LEGACY =
 	"id, slug, name, name_key, source_sheet, group_name, address, invited, delivery, phone, sent_at, invitation_opened_at, archived_at";
 
 const MIGRATION_HINT =
-	"Tabel guests belum lengkap. Jalankan supabase/migrations/0003_guests.sql, lalu 0004_guest_details.sql, 0010_guest_invitation.sql, dan 0012_guest_netral.sql di SQL Editor, kemudian coba lagi.";
+	"Tabel guests belum lengkap. Jalankan supabase/migrations/0003_guests.sql, lalu 0004_guest_details.sql, 0010_guest_invitation.sql, 0012_guest_netral.sql, dan 0013_guest_identity_active.sql di SQL Editor, kemudian coba lagi.";
 
 const PARSE_ERRORS: Record<Exclude<GuestParseIssue, "too-many">, string> = {
 	empty: "Tidak ada yang ditempel. Salin dulu baris tamu dari Google Sheets.",
@@ -835,7 +835,7 @@ export const createGuest = createServerFn({ method: "POST" })
 				return {
 					ok: false,
 					error:
-						"Nama dan grup itu sudah ada di sheet yang sama. Ubah salah satunya.",
+						"Nama dan grup itu sudah dipakai tamu aktif lain di sumber yang sama. Ubah salah satunya.",
 				};
 			return {
 				ok: false,
@@ -924,7 +924,7 @@ export const updateGuest = createServerFn({ method: "POST" })
 				return {
 					ok: false,
 					error:
-						"Nama dan grup itu sudah dipakai tamu lain di sheet yang sama. Ubah salah satunya.",
+						"Nama dan grup itu sudah dipakai tamu aktif lain di sumber yang sama. Ubah salah satunya.",
 				};
 			return {
 				ok: false,

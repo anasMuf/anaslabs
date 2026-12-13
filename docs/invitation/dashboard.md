@@ -18,7 +18,10 @@ eksplisit). Task dibuat bertahap sesuai pelajaran dari task sebelumnya.
   disimpan sebagai `NULL`.
 - **Identitas tamu saat impor**: `(source_sheet, name_key, group_name)`; nama
   boleh kembar dalam satu sheet selama grupnya berbeda (dua "Wildan" di Afindo
-  dan Unhasy). Pencocokan impor ulang mendahulukan grup yang sama.
+  dan Unhasy). Pencocokan impor ulang mendahulukan grup yang sama. Indeks uniknya
+  **parsial** (hanya baris aktif, migrasi `0013`), jadi tamu yang sudah diarsipkan
+  tidak menghalangi penambahan nama+grup yang sama; impor ulang yang menemukan
+  duplikat aktif+arsip memilih baris aktif.
 - **Tamu netral**: `source_sheet = 'netral'` untuk tamu yang tidak berasal dari
   sheet mana pun. Bisa dipilih di form tambah/edit, punya filter sendiri, tidak
   pernah diarsipkan oleh impor sheet, dan memakai copy undangan default. Untuk
@@ -111,7 +114,8 @@ tamu, pelacakan buka undangan, tab wall (lihat + hapus), shell dashboard.
 4. Jalankan migrasi `supabase/migrations/0003_guests.sql` di SQL Editor (Task 2),
    lalu `0004_guest_details.sql` (kolom `ALAMAT`/`DIUNDANG` + identitas
    nama+grup), `0010_guest_invitation.sql` (detail undangan per tamu), dan
-   `0012_guest_netral.sql` (izin `source_sheet = 'netral'`).
+   `0012_guest_netral.sql` (izin `source_sheet = 'netral'`), dan
+   `0013_guest_identity_active.sql` (indeks identitas hanya untuk baris aktif).
 
 **Catatan arsitektur:**
 - URL + publishable key Supabase **tidak** memakai variabel `VITE_*`. Image

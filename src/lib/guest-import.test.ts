@@ -460,6 +460,27 @@ describe("planGuestImport", () => {
 		expect(plan.update[0].invited).toBe("Sekalian");
 	});
 
+	it("prefers an active row over an archived duplicate with the same name", () => {
+		const active = existingGuest({ id: "guest-1" });
+		const archivedDuplicate = existingGuest({
+			id: "guest-2",
+			slug: "cak-abid-2",
+			archived: true,
+		});
+
+		const plan = planGuestImport(
+			[row({ name: "Cak Abid" })],
+			[archivedDuplicate, active],
+			"anas",
+			NOW,
+		);
+
+		expect(plan.update).toHaveLength(1);
+		expect(plan.update[0].id).toBe("guest-1");
+		expect(plan.restore).toHaveLength(0);
+		expect(plan.create).toHaveLength(0);
+	});
+
 	it("keeps the first sent timestamp instead of resetting it", () => {
 		const sent = planGuestImport(
 			[row({ sent: true })],
