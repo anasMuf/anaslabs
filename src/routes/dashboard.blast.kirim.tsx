@@ -21,7 +21,9 @@ import {
 import { processBlastQueueNow } from "#/lib/blast/worker-fn";
 import {
 	GUEST_SHEET_LABELS,
+	GUEST_SHEETS,
 	GUEST_SOURCE_LABELS,
+	type GuestSheet,
 	type GuestSource,
 } from "#/lib/guest-import";
 import {
@@ -78,7 +80,7 @@ type Busy =
 	| null;
 
 interface PickFilters {
-	source: GuestSource | "all";
+	source: GuestSheet | "all";
 	group: string;
 	address: string;
 	query: string;
@@ -157,6 +159,7 @@ function BlastSendPage() {
 		useState<BlastAudiencePreview | null>(null);
 	const [previewGuestId, setPreviewGuestId] = useState("");
 	const [preview, setPreview] = useState<string | null>(null);
+	const [previewError, setPreviewError] = useState<string | null>(null);
 	const [previewLoading, setPreviewLoading] = useState(false);
 	const [pickConfirming, setPickConfirming] = useState(false);
 
@@ -166,6 +169,7 @@ function BlastSendPage() {
 	useEffect(() => {
 		if (!previewGuestId) {
 			setPreview(null);
+			setPreviewError(null);
 			setPreviewLoading(false);
 			return;
 		}
@@ -176,10 +180,20 @@ function BlastSendPage() {
 			data: { guestId: previewGuestId, dryRun: true },
 		})
 			.then((result) => {
-				if (!cancelled) setPreview(result.ok ? result.message : null);
+				if (cancelled) return;
+				if (result.ok) {
+					setPreview(result.message);
+					setPreviewError(null);
+				} else {
+					setPreview(null);
+					setPreviewError(result.error);
+				}
 			})
 			.catch(() => {
-				if (!cancelled) setPreview(null);
+				if (!cancelled) {
+					setPreview(null);
+					setPreviewError("Gagal membuat pratinjau.");
+				}
 			})
 			.finally(() => {
 				if (!cancelled) setPreviewLoading(false);
@@ -657,12 +671,17 @@ function BlastSendPage() {
 							value={pickFilters.source}
 							options={[
 								{ value: "all", label: "Semua sumber" },
-								{ value: "anas", label: "Anas" },
-								{ value: "mila", label: "Mila" },
+								...GUEST_SHEETS.map((sheet) => ({
+									value: sheet,
+									label: GUEST_SHEET_LABELS[sheet],
+								})),
 							]}
 							onChange={(next) =>
 								updateFilters({
-									source: next === "anas" || next === "mila" ? next : "all",
+									source:
+										next === "anas" || next === "mila" || next === "netral"
+											? next
+											: "all",
 								})
 							}
 						/>
@@ -844,6 +863,10 @@ function BlastSendPage() {
 						) : previewLoading ? (
 							<p className="mt-3 font-body text-[10.5px] text-inv-muted">
 								Menyiapkan pratinjau…
+							</p>
+						) : previewError ? (
+							<p className="mt-3 font-body text-[10.5px] leading-relaxed text-inv-accent">
+								{previewError}
 							</p>
 						) : null}
 
